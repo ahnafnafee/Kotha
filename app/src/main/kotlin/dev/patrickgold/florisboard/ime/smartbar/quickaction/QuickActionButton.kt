@@ -68,6 +68,7 @@ fun QuickActionButton(
     evaluator: ComputingEvaluator,
     modifier: Modifier = Modifier,
     type: QuickActionBarType = QuickActionBarType.INTERACTIVE_BUTTON,
+    iconModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val inputFeedbackController = LocalInputFeedbackController.current
@@ -170,7 +171,10 @@ fun QuickActionButton(
                                 attributes = attributes,
                                 selector = selector,
                             ) {
-                                SnyggIcon(imageVector = imageVector)
+                                SnyggIcon(
+                                    imageVector = imageVector,
+                                    modifier = iconModifier,
+                                )
                             }
                         } else if (label != null) {
                             SnyggText(
