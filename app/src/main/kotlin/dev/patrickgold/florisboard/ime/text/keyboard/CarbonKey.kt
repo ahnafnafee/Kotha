@@ -21,6 +21,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyCode
 /** The cap moves inside its fixed touch bounds. Reflections are confined to adjacent caps. */
 @Composable
 internal fun Modifier.carbonKey(code: Int, pressed: Boolean, reducedMotion: Boolean, highlight: Color, active: Boolean): Modifier {
+    val cap = dev.patrickgold.florisboard.ime.theme.LocalBramsPalette.current?.key(code)
     val accent = when (code) {
         KeyCode.ENTER, KeyCode.SHIFT, KeyCode.DELETE, KeyCode.FN, KeyCode.VIEW_CHARACTERS,
         KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_SYMBOLS2, KeyCode.IME_UI_MODE_MEDIA -> true
@@ -36,8 +37,10 @@ internal fun Modifier.carbonKey(code: Int, pressed: Boolean, reducedMotion: Bool
         val corner = CornerRadius(radius)
         val depth = size.height * 0.088f
         val face = Size(size.width, size.height - depth)
-        val edge = if (accent) Color(0xff7e370f) else Color(0xff292929)
-        val paint = if (accent) {
+        val edge = cap?.edge ?: if (accent) Color(0xff7e370f) else Color(0xff292929)
+        val paint = if (cap != null) {
+            Brush.verticalGradient(listOf(cap.top, cap.bottom))
+        } else if (accent) {
             Brush.verticalGradient(listOf(Color(0xffc95a19), Color(0xfffc7222)))
         } else {
             Brush.verticalGradient(listOf(Color(0xff414141), Color(0xff505050)))
@@ -73,6 +76,6 @@ internal fun Modifier.carbonKey(code: Int, pressed: Boolean, reducedMotion: Bool
     }.graphicsLayer {
         colorFilter = if (highlight != Color.Unspecified && (active || pressed)) {
             ColorFilter.tint(if (highlight.luminance() > 0.45f) Color.Black else Color.White)
-        } else null
+        } else cap?.let { ColorFilter.tint(it.ink) }
     }
 }

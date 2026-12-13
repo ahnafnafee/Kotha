@@ -412,7 +412,8 @@ fun TextKeyboardLayout(
         val chosenColor by prefs.theme.carbonColor.collectAsState()
         val light = when {
             !carbon || !illuminated -> Color.Unspecified
-            useAccent -> dev.patrickgold.florisboard.ime.theme.LocalPerAppAccent.current ?: Color(0xffea671b)
+            useAccent -> dev.patrickgold.florisboard.ime.theme.LocalPerAppAccent.current
+                ?: dev.patrickgold.florisboard.ime.theme.LocalBramsPalette.current?.accent ?: Color(0xffea671b)
             chosenColor == Color.Unspecified -> Color(0xff0a84ff)
             else -> chosenColor
         }

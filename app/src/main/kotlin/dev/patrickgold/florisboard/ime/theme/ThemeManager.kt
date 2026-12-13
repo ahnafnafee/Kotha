@@ -83,6 +83,7 @@ class ThemeManager(context: Context) {
     val previewThemeInfo = MutableStateFlow<ThemeInfo?>(null)
     val configurationChangeCounter = MutableStateFlow(0)
 
+    private var bramsCatalog: kotlinx.serialization.json.JsonObject? = null
     private val cachedThemeInfos = mutableListOf<ThemeInfo>()
     private val activeThemeGuard = Mutex(locked = false)
     private val _activeThemeInfo = MutableStateFlow(ThemeInfo.DEFAULT)
@@ -206,10 +207,17 @@ class ThemeManager(context: Context) {
                 stylesheetPath = themeConfig.stylesheetPath(),
             )
             val stylesheetJson = ExtensionPackagePolicy.readComponentJson(stylesheetFile)
-            SnyggStylesheet.fromJson(stylesheetJson).getOrThrow()
+            val palette = if (activeName.extensionId == BramsPalette.EXTENSION) {
+                val colors = bramsCatalog ?: kotlinx.serialization.json.Json.decodeFromString<kotlinx.serialization.json.JsonObject>(
+                    ExtensionPackagePolicy.readComponentJson(loadedDir.resolve("palettes.json")),
+                ).also { bramsCatalog = it }
+                BramsPalette.read(colors, activeName.componentId)
+            } else null
+            val sheet = SnyggStylesheet.fromJson(palette?.applyTo(stylesheetJson) ?: stylesheetJson).getOrThrow()
+            sheet to palette
         }.fold(
-            onSuccess = { newStylesheet ->
-                val newInfo = ThemeInfo(activeName, themeConfig, newStylesheet, loadedDir, null)
+            onSuccess = { (newStylesheet, palette) ->
+                val newInfo = ThemeInfo(activeName, themeConfig, newStylesheet, loadedDir, null, palette)
                 cachedThemeInfos.add(newInfo)
                 _activeThemeInfo.value = newInfo
             },
@@ -230,6 +238,7 @@ class ThemeManager(context: Context) {
      * via [updateActiveTheme]'s `action` block).
      */
     private fun evictCachedThemeInfosLocked() {
+        bramsCatalog = null
         if (cachedThemeInfos.isEmpty()) return
         val evicted = cachedThemeInfos.toList()
         cachedThemeInfos.clear()
@@ -355,6 +364,7 @@ class ThemeManager(context: Context) {
         val stylesheet: SnyggStylesheet,
         val loadedDir: FsDir?,
         val loadFailure: LoadFailure?,
+        val bramsPalette: BramsPalette? = null,
     ) {
         override fun toString(): String {
             return "ThemeInfo(name=$name, config=$config, loadedDir=$loadedDir)"

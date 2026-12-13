@@ -10,6 +10,14 @@
 
 **Reflections.** The first attempt spread a glow across the gaps. A held-key comparison in the OnePlus preview showed tint concentrated on the neighboring plastic. [TextKeyboardLayout](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/text/keyboard/TextKeyboardLayout.kt) now paints a falloff over neighboring rounded key faces, leaving the gaps clear. The controls under **Theme → Carbon key lighting** separate press color, theme accent, reflections, intensity and idle Enter reflection. Idle Enter reflection defaults off after feedback on the constant orange cast. Carbon rendering is suppressed in incognito. Carbon (Fluent Dynamic) uses the Fluent presentation. Plain Carbon uses the regular presentation. These are approximations across different displays and keyboard dimensions.
 
+## Bram’s palettes on the Fluent layout
+
+Open **Theme → Day theme** or **Night theme** and search for a name or collection. **Standard** contains 21 color schemes. Select the existing **Carbon (Fluent Dynamic)** for the 22nd. The 106 Signature entries include their collection name so the two Pearl designs are distinguishable. The existing Fluent Dynamic light and dark themes follow Android’s Material You colors.
+
+The [palette catalog](../app/src/main/assets/ime/theme/org.florisboard.themes.brams/palettes.json) records colors measured from live standard previews and Signature thumbnails. Each entry supplies stylesheet colors and 30 key samples in QWERTY row order followed by space, delete, enter and modifier. Each sample lists the top, bottom, edge and text in hexadecimal RGB. The short Signature rows repeat colors to fill the full keyboard. Digits reuse the top letter row. SwiftFloris keeps its own symbol layouts, toolbar, touch bounds and incognito appearance.
+
+[BramsPalette](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/theme/BramsPalette.kt) merges the selected colors into a shared Fluent stylesheet and supplies key colors to the Carbon renderer. All designs use the same press motion and lighting controls. The previews only establish the visible colors. Textures, transparent materials and individual lighting animations are approximations. Supimpa 2.0 and Supimpa 2.0 Smoke had identical preview samples, so they share an appearance.
+
 ## Carbon under a finger
 
 ```mermaid

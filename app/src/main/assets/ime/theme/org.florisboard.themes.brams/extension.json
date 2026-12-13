@@ -1,0 +1,1157 @@
+{
+  "$": "ime.extension.theme",
+  "meta": {
+    "id": "org.florisboard.themes.brams",
+    "version": "1.0.0",
+    "title": "Bram’s themes (Fluent layout)",
+    "maintainers": [
+      "SwiftFloris"
+    ],
+    "license": "apache-2.0"
+  },
+  "themes": [
+    {
+      "id": "standard_blue",
+      "label": "Standard · Blue",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_botanical",
+      "label": "Standard · Botanical",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_brams",
+      "label": "Standard · Brams",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_classic",
+      "label": "Standard · Classic",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_coffee",
+      "label": "Standard · Coffee",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_green",
+      "label": "Standard · Green",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_laser",
+      "label": "Standard · Laser",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_lavender",
+      "label": "Standard · Lavender",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_miami",
+      "label": "Standard · Miami",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_mono",
+      "label": "Standard · Mono",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_navy",
+      "label": "Standard · Navy",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_nordic",
+      "label": "Standard · Nordic",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_olive",
+      "label": "Standard · Olive",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_pink",
+      "label": "Standard · Pink",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_purple",
+      "label": "Standard · Purple",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_red",
+      "label": "Standard · Red",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_rose",
+      "label": "Standard · Rosé",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_samurai",
+      "label": "Standard · Samurai",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_sand",
+      "label": "Standard · Sand",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_terminal",
+      "label": "Standard · Terminal",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "standard_yellow",
+      "label": "Standard · Yellow",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "arcana_opus_magnum",
+      "label": "Arcana · Opus Magnum",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "arcana_sator",
+      "label": "Arcana · Sator",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "arcana_emerald_tablet",
+      "label": "Arcana · Emerald Tablet",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_lipstick",
+      "label": "Charm · Lipstick",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_face_powder",
+      "label": "Charm · Face Powder",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_pearl",
+      "label": "Charm · Pearl",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_nail_polish",
+      "label": "Charm · Nail Polish",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_peony",
+      "label": "Charm · Peony",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_blossom",
+      "label": "Charm · Blossom",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_lace",
+      "label": "Charm · Lace",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_satin",
+      "label": "Charm · Satin",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "charm_rose_knit",
+      "label": "Charm · Rosé Knit",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_pine",
+      "label": "Christmas · Pine",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_first_snow",
+      "label": "Christmas · First Snow",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_wreath",
+      "label": "Christmas · Wreath",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_santa",
+      "label": "Christmas · Santa",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_candy_cane",
+      "label": "Christmas · Candy Cane",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "christmas_gift",
+      "label": "Christmas · Gift",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_unibody",
+      "label": "Classics · Unibody",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_red_line",
+      "label": "Classics · Red Line",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_red_line_oled",
+      "label": "Classics · Red Line OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_gold_night",
+      "label": "Classics · Gold Night",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_office",
+      "label": "Classics · Office",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_typewriter",
+      "label": "Classics · Typewriter",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "classics_admiral",
+      "label": "Classics · Admiral",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_sundae",
+      "label": "Cute · Sundae",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_cotton_candy",
+      "label": "Cute · Cotton Candy",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_bubblegum",
+      "label": "Cute · Bubblegum",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_sweetheart",
+      "label": "Cute · Sweetheart",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_sweetheart_oled",
+      "label": "Cute · Sweetheart OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_bubblegum_oled",
+      "label": "Cute · Bubblegum OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "cute_pomodoro",
+      "label": "Cute · Pomodoro",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_coconut",
+      "label": "Fruits · Coconut",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_melon",
+      "label": "Fruits · Melon",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_berries",
+      "label": "Fruits · Berries",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_avocado",
+      "label": "Fruits · Avocado",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_papaya",
+      "label": "Fruits · Papaya",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "fruits_banana",
+      "label": "Fruits · Banana",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gamer_game_mode",
+      "label": "Gamer · Game Mode",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gamer_dusk",
+      "label": "Gamer · Dusk",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gamer_relief",
+      "label": "Gamer · Relief",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gamer_prism",
+      "label": "Gamer · Prism",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gradient_tide",
+      "label": "Gradient · Tide",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gradient_tide_oled",
+      "label": "Gradient · Tide OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "gradient_ice",
+      "label": "Gradient · Ice",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "halloween_pumpkin",
+      "label": "Halloween · Pumpkin",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "halloween_graveyard",
+      "label": "Halloween · Graveyard",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "halloween_witch",
+      "label": "Halloween · Witch",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "halloween_mummy",
+      "label": "Halloween · Mummy",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "halloween_frankenstein",
+      "label": "Halloween · Frankenstein",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_fog",
+      "label": "Minimalist · Fog",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_master",
+      "label": "Minimalist · Master",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_fjord",
+      "label": "Minimalist · Fjord",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_ignition",
+      "label": "Minimalist · Ignition",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_ignition_dark",
+      "label": "Minimalist · Ignition Dark",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "minimalist_ignition_oled",
+      "label": "Minimalist · Ignition OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_ruby",
+      "label": "Monocolor · Ruby",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_sapphire",
+      "label": "Monocolor · Sapphire",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_emerald",
+      "label": "Monocolor · Emerald",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_topaz",
+      "label": "Monocolor · Topaz",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_rose_quartz",
+      "label": "Monocolor · Rose Quartz",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_amethyst",
+      "label": "Monocolor · Amethyst",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_turquoise",
+      "label": "Monocolor · Turquoise",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_peridot",
+      "label": "Monocolor · Peridot",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_coral",
+      "label": "Monocolor · Coral",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "monocolor_onyx",
+      "label": "Monocolor · Onyx",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_cabana",
+      "label": "Multicolor · Cabana",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_riviera",
+      "label": "Multicolor · Riviera",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_confetti",
+      "label": "Multicolor · Confetti",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_confetti_oled",
+      "label": "Multicolor · Confetti OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_palette",
+      "label": "Multicolor · Palette",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_palette_oled",
+      "label": "Multicolor · Palette OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_orbit",
+      "label": "Multicolor · Orbit",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_orbit_oled",
+      "label": "Multicolor · Orbit OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "multicolor_disco_70",
+      "label": "Multicolor · Disco 70",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "nature_sage",
+      "label": "Nature · Sage",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "nature_sage_oled",
+      "label": "Nature · Sage OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "nature_harvest",
+      "label": "Nature · Harvest",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "nature_citrus",
+      "label": "Nature · Citrus",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "nature_autumn",
+      "label": "Nature · Autumn",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_onyx_gold",
+      "label": "Pocket Classics · Onyx & Gold",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_onyx_chrome",
+      "label": "Pocket Classics · Onyx & Chrome",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_pearl_champagne",
+      "label": "Pocket Classics · Pearl & Champagne",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_graphite_copper",
+      "label": "Pocket Classics · Graphite & Copper",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_onyx",
+      "label": "Pocket Classics · Onyx",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_pearl",
+      "label": "Pocket Classics · Pearl",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_navy_silver",
+      "label": "Pocket Classics · Navy & Silver",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_bordeaux_gold",
+      "label": "Pocket Classics · Bordeaux & Gold",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_ivory_bronze",
+      "label": "Pocket Classics · Ivory & Bronze",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "pocket_classics_forest_green_brass",
+      "label": "Pocket Classics · Forest Green & Brass",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "retro_arcade",
+      "label": "Retro · Arcade",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "retro_arcade_oled",
+      "label": "Retro · Arcade OLED",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "retro_mocha",
+      "label": "Retro · Mocha",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "retro_dune",
+      "label": "Retro · Dune",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "retro_petrol",
+      "label": "Retro · Petrol",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "rupture_refinement",
+      "label": "Rupture · Refinement",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "rupture_macrodata",
+      "label": "Rupture · Macrodata",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "special_edition_key_bill",
+      "label": "Special edition · Key Bill",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "special_edition_ea_nasir_fine_copper",
+      "label": "Special edition · Ea-nasir Fine Copper",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "special_edition_overgrown_garden",
+      "label": "Special edition · Overgrown Garden",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_1_0",
+      "label": "Supimpa · Supimpa 1.0",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_2_0",
+      "label": "Supimpa · Supimpa 2.0",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_2_0_ice",
+      "label": "Supimpa · Supimpa 2.0 Ice",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_2_0_smoke",
+      "label": "Supimpa · Supimpa 2.0 Smoke",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_2_0_navy",
+      "label": "Supimpa · Supimpa 2.0 Navy",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    },
+    {
+      "id": "supimpa_supimpa_2_0_purple",
+      "label": "Supimpa · Supimpa 2.0 Purple",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true,
+      "stylesheet": "stylesheets/fluent.json"
+    }
+  ]
+}

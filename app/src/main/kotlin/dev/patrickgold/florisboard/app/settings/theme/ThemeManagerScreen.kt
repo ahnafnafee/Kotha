@@ -30,6 +30,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -132,7 +138,20 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
             )
         } else {
             val grayColor = LocalContentColor.current.copy(alpha = 0.56f)
-            for ((extensionId, configs) in extGroupedThemes) key(extensionId) {
+            var query by rememberSaveable { mutableStateOf("") }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                label = { Text(stringRes(R.string.settings__theme_manager__search)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
+            val matches = remember(extGroupedThemes, query) {
+                extGroupedThemes.mapValues { (_, configs) ->
+                    configs.filter { it.label.contains(query.trim(), ignoreCase = true) }
+                }.filterValues { it.isNotEmpty() }
+            }
+            for ((extensionId, configs) in matches) key(extensionId) {
                 val ext = extensionManager.getExtensionById(extensionId)!!
                 FlorisOutlinedBox(
                     modifier = Modifier.defaultFlorisOutlinedBox(),
