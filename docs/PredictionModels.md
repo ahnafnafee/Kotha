@@ -156,3 +156,20 @@ The Latin provider looks up the original case after scoring normalized words. A 
 After four matching letters, an address can occupy the left slot. The label shortens long addresses, but a tap inserts the full saved value. The address candidate cannot auto-commit. Private and sensitive input sessions skip this personal completion step. Tests use synthetic addresses and names.
 
 The optional English network forecasts next words with ONNX Runtime on CPU. Its graph includes dynamic quantized matrix multiplication, and the personal phrase tables and spelling lookups run separately in Kotlin. An accelerator comparison should measure actual operator placement, warm and cold latency, and top-three agreement on the same input history. Device hardware alone does not establish whether the runtime delegates those operations.
+
+## Optional Pixel context scorer
+
+The primary model keeps up to eight words. A second model estimates the relative strength of English continuations for the last word or a frequent pair. Its training script reads the bundled English context table, normalizes the rows and learns a 256-dimensional basis with randomized subspace iteration. The generated asset has 32,768 word rows, 8,192 pair rows and a 32,768 by 256 output projection. Inputs and weights use unsigned bytes with zero point 128 and scale 1/512. The output uses zero point 64 and scale 1/256.
+
+For an ARM64 Android target, generate both local artifacts before the normal signed release build. The scripts need Python with NumPy and SciPy, and an Android NDK with the ARM64 API 31 compiler. Run these commands from the project root on Windows.
+
+```powershell
+python utils/build_tpu_context.py
+./utils/build_tpu_native.ps1 -Ndk "$env:LOCALAPPDATA/Android/Sdk/ndk/28.2.13676358"
+```
+
+Android loads the optional library on API 31 or later. The native code checks operator support and compiles only for the named google-edgetpu device. Builds without these local artifacts and phones without the device continue to use CPU prediction. The generated files are ignored by Git. Rebuild both when changing the binary format or dimensions.
+
+At a word boundary in eligible US English text, including a pending space after a candidate tap, the keyboard starts a parallel scoring request. It combines the projection with sparse weights from live learned pairs, triples and dictionary membership when personal suggestions are enabled. This keeps personal words outside the generated asset, supports words absent from the projection and lets the dictionary change between requests. The learned words still have to pass the main candidate pipeline. Private, sensitive and password fields skip the auxiliary request.
+
+Only the right slot can change. The alternative needs at least 32 score units and a margin of 16 over the current choice. A personal continuation already in that slot stays there. The CPU publishes its results without waiting for hardware. A busy accelerator skips the request, and a result arriving after publication cannot change a visible target.

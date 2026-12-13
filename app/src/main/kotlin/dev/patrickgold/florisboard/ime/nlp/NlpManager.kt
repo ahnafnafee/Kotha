@@ -36,6 +36,7 @@ import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.context.ContextModelStore
 import dev.patrickgold.florisboard.ime.nlp.latin.ColdStartNextWordPriors
+import dev.patrickgold.florisboard.ime.nlp.latin.EdgeProjection
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.latin.OfflineEnglishModel
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfilePolicy
@@ -215,6 +216,7 @@ class NlpManager(
                 prefs.suggestion.nextWordPrediction.get() && wordSuggestionsEnabled()
             ) {
                 OfflineEnglishModel.preload(appContext)
+                EdgeProjection.preload(scope, appContext)
             }
         }
     }
@@ -342,6 +344,19 @@ class NlpManager(
         )
         activeSuggestionJob?.cancel()
         activeSuggestionJob = scope.launch {
+            val edge = if (
+                requestPrivacy.wordSuggestionEnabled && !requestPrivacy.isPasswordEditor &&
+                !requestPrivacy.isPrivateSession && !requestPrivacy.isEditorSensitive &&
+                // Accepted candidates can have a pending space. Match the Latin provider's word boundary.
+                prefs.suggestion.nextWordPrediction.get() && content.autoCommitWord().isBlank() &&
+                subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId &&
+                subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true)
+            ) {
+                EdgeProjection.start(
+                    this, appContext, subtype.primaryLocale, content.textBeforeSelection,
+                    personal = prefs.dictionary.enableFlorisUserDictionary.get(),
+                )
+            } else null
             val emojiSuggestions = when {
                 requestPrivacy.emojiSuggestionEnabled -> {
                     OffensiveWordPolicy.filterCandidates(
@@ -481,7 +496,7 @@ class NlpManager(
                         known = (typedWordKnown && !typedWordLooksLikeSlip).takeIf { suggestionsEnabled },
                     )
                     val merged = InternalSuggestionOrder.merge(
-                        wordSuggestions = displayed,
+                        wordSuggestions = EdgeProjection.apply(displayed, edge?.get()),
                         emojiSuggestions = emojiSuggestions,
                         ghostTextCandidate = ghostTextCandidate,
                         composingText = content.composingText,

@@ -142,3 +142,7 @@ learn_pending_words.tsv
 *.flbackup
 *.fldic
 *.sflearn
+
+# Optional device-local accelerator build products
+*.sftpu
+/app/src/release/jniLibs/arm64-v8a/libsfcontext.so
