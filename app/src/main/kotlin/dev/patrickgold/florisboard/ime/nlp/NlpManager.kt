@@ -553,7 +553,9 @@ class NlpManager(
                         known = (typedWordKnown && !typedWordLooksLikeSlip).takeIf { suggestionsEnabled },
                     )
                     val emailToken = EmailSuggestions.token(content.textBeforeSelection)
-                    val known = if (requestPrivacy.isPrivateSession || requestPrivacy.isEditorSensitive) {
+                    val known = if (requestPrivacy.isPrivateSession || requestPrivacy.isEditorSensitive ||
+                        !prefs.dictionary.enableFlorisUserDictionary.get()
+                    ) {
                         emptyList()
                     } else emailAddressStore.list()
                     // Word predictions are noise in an address field, so it shows only addresses.
@@ -713,7 +715,7 @@ class NlpManager(
         alternatives: List<String>,
         range: EditorRange,
     ) {
-        if (keyboardManager.activeState.isIncognitoMode || isActiveEditorSensitive()) {
+        if (!prefs.dictionary.enableFlorisUserDictionary.get() || keyboardManager.activeState.isIncognitoMode || isActiveEditorSensitive()) {
             glideAlternativeSession.clear()
         } else {
             glideAlternativeSession.remember(
@@ -1194,12 +1196,12 @@ class NlpManager(
         assembleCandidates()
     }
 
-    private val emailAddressStore by lazy { EmailAddressStore(appContext.noBackupFilesDir) }
+    private val emailAddressStore by lazy { EmailAddressStore.get(appContext) }
 
     /** Saves the addresses in an email field the user is leaving, unless the session is private. */
     fun learnEmailField(info: FlorisEditorInfo, text: CharSequence) {
         if (EditorCompatibilityPolicy.snapshot(info).keyVariation != KeyVariation.EMAIL_ADDRESS) return
-        if (keyboardManager.activeState.isIncognitoMode ||
+        if (!prefs.dictionary.enableFlorisUserDictionary.get() || keyboardManager.activeState.isIncognitoMode ||
             SensitiveFieldGuard.isSensitive(info.inputAttributes.raw, info.imeOptions.raw)
         ) return
         scope.launch { emailAddressStore.learn(text) }

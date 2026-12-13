@@ -16,6 +16,7 @@
 
 package dev.patrickgold.florisboard.ime.nlp
 
+import android.content.Context
 import java.io.File
 
 /** Address completions for email fields: saved addresses first, then domain completions. */
@@ -64,7 +65,19 @@ internal class EmailAddressStore(dir: File) {
         runCatching { file.writeText(updated.joinToString("\n")) }
     }
 
+    @Synchronized
+    fun clear() {
+        cache = emptyList()
+        file.delete()
+    }
+
     companion object {
+        @Volatile private var instance: EmailAddressStore? = null
+
+        fun get(context: Context): EmailAddressStore = instance ?: synchronized(this) {
+            instance ?: EmailAddressStore(context.applicationContext.noBackupFilesDir).also { instance = it }
+        }
+
         const val MAX = 20
         private val ADDRESS = Regex("""[^\s,;<>()"@]+@[^\s,;<>()"@]+\.[A-Za-z]{2,}""")
     }

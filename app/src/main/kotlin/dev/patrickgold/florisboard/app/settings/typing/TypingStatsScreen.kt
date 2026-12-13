@@ -38,6 +38,7 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.dictionary.PersonalBigramStore
 import dev.patrickgold.florisboard.ime.dictionary.PersonalTrigramStore
+import dev.patrickgold.florisboard.ime.nlp.EmailAddressStore
 import dev.patrickgold.florisboard.ime.nlp.CorrectionAccuracyDelta
 import dev.patrickgold.florisboard.ime.nlp.CorrectionAccuracyTrend
 import dev.patrickgold.florisboard.ime.nlp.CorrectionOutcomePriors
@@ -239,6 +240,7 @@ fun TypingStatsScreen() = FlorisScreen {
                         PersonalBigramStore.get(context).resetAndAwait()
                         PersonalTrigramStore.get(context).resetAndAwait()
                         CorrectionOutcomePriors.get(context).resetAndAwait()
+                        EmailAddressStore.get(context).clear()
                         AdaptiveTouchModel.reset()
                     }
                 },
@@ -260,6 +262,7 @@ fun TypingStatsScreen() = FlorisScreen {
                             PersonalBigramStore.get(context).resetAndAwait()
                             PersonalTrigramStore.get(context).resetAndAwait()
                             CorrectionOutcomePriors.get(context).resetAndAwait()
+                            EmailAddressStore.get(context).clear()
                             AdaptiveTouchModel.reset()
                             // Deletes the dictionary even while it's turned off; a reset through
                             // the open store skipped it then, and its words came back later.
