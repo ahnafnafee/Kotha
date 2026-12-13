@@ -113,6 +113,7 @@ result
 !docs/REPRODUCIBLE_BUILDS.md
 !docs/THREAT_MODEL.md
 !docs/PRIVACY_AND_AI.md
+!docs/user-guide.md
 !docs/addons/
 !docs/addons/*.md
 
