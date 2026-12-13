@@ -19,7 +19,7 @@ package dev.patrickgold.florisboard.app.apptheme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import com.materialkolor.PaletteStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +75,7 @@ internal fun appColorScheme(posture: AppThemePosture, seedColor: Color): ColorSc
         primary = seedColor,
         isDark = posture.isDark,
         isAmoled = posture.useAmoledSurfaces,
+        style = PaletteStyle.Expressive,
         contrastLevel = RefinedContrastLevel,
         modifyColorScheme = {
             it.refinedSurfaces(
@@ -149,6 +150,11 @@ private fun Color.accentTint(tint: Color, fraction: Float): Color {
     return lerp(this, tint, fraction)
 }
 
+// The stable Material 3 v1.4 BOM includes the Expressive theme internally. Keep this
+// call isolated until the stable artifact makes the entry point public. Its defaults
+// supply the Expressive motion scheme, type scale and shapes for the settings activity.
+@Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FlorisAppTheme(
     theme: AppTheme,
@@ -168,10 +174,8 @@ fun FlorisAppTheme(
         }
     }
 
-    MaterialTheme(
+    androidx.compose.material3.MaterialExpressiveTheme(
         colorScheme = colors,
-        typography = Typography,
-        shapes = Shapes,
         content = content,
     )
 }

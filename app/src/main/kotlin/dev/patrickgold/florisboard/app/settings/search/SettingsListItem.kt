@@ -16,6 +16,8 @@
 
 package dev.patrickgold.florisboard.app.settings.search
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -30,12 +32,7 @@ import androidx.compose.ui.unit.Dp
 /** Above this font scale a settings row's text wraps instead of being cut short. */
 internal const val SettingsRowWrapFontScale = 1.3f
 
-/**
- * The list item every settings row is drawn with. It's JetPref's `JetPrefListItem`, which cuts the
- * title to one line and the summary to two with "...", except that above
- * [SettingsRowWrapFontScale] all of its text wraps, so someone using large text can still read
- * what a setting does. At normal sizes it lays out exactly as JetPref's does, so lists don't grow.
- */
+/** Material settings row with expandable labels for accessibility font scales. */
 @Composable
 fun SettingsListItem(
     modifier: Modifier = Modifier,
@@ -46,13 +43,16 @@ fun SettingsListItem(
     singleLineSecondaryText: Boolean = false,
     enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = ListItemDefaults.colors(),
+    colors: ListItemColors = ListItemDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        leadingIconColor = MaterialTheme.colorScheme.primary,
+    ),
     tonalElevation: Dp = ListItemDefaults.Elevation,
     shadowElevation: Dp = ListItemDefaults.Elevation,
 ) {
     val wraps = LocalDensity.current.fontScale > SettingsRowWrapFontScale
     ListItem(
-        modifier = modifier.alpha(if (enabled) 1.0f else 0.38f),
+        modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).then(modifier).alpha(if (enabled) 1.0f else 0.38f),
         leadingContent = icon,
         overlineContent = overlineText?.takeIf { it.isNotBlank() }?.let { str ->
             {
@@ -66,7 +66,8 @@ fun SettingsListItem(
         headlineContent = {
             Text(
                 text = text,
-                maxLines = if (wraps) Int.MAX_VALUE else 1,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = if (wraps) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         },
@@ -77,7 +78,7 @@ fun SettingsListItem(
                     maxLines = when {
                         wraps -> Int.MAX_VALUE
                         singleLineSecondaryText -> 1
-                        else -> 2
+                        else -> Int.MAX_VALUE
                     },
                     overflow = TextOverflow.Ellipsis,
                 )

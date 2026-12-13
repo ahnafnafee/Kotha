@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Icon
@@ -49,7 +48,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -119,16 +117,14 @@ fun PreviewKeyboardField(
                 },
             color = colorScheme.surfaceContainer,
             contentColor = colorScheme.onSurface,
-            tonalElevation = 3.dp,
-            shadowElevation = 1.dp,
+            shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)),
         ) {
             Column {
-                HorizontalDivider(color = colorScheme.outlineVariant)
                 SelectionContainer {
                     TextField(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .onFocusChanged { controller.isFocused = it.isFocused }
                             .onPreviewKeyEvent { event ->
                                 if (event.key == Key.Back) {
@@ -184,7 +180,7 @@ fun PreviewKeyboardField(
                         ),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = true),
                         singleLine = true,
-                        shape = RectangleShape,
+                        shape = MaterialTheme.shapes.large,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = colorScheme.surfaceContainerHigh,
                             unfocusedContainerColor = colorScheme.surfaceContainerHigh,

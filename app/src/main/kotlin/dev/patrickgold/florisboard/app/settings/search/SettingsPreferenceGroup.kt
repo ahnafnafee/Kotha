@@ -16,15 +16,12 @@
 
 package dev.patrickgold.florisboard.app.settings.search
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,13 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.patrickgold.jetpref.datastore.model.PreferenceDataEvaluatorScope
 import dev.patrickgold.jetpref.datastore.model.PreferenceModel
 import dev.patrickgold.jetpref.datastore.ui.LocalIconSpaceReserved
@@ -48,14 +42,7 @@ import dev.patrickgold.jetpref.datastore.ui.LocalIsPrefEnabled
 import dev.patrickgold.jetpref.datastore.ui.LocalIsPrefVisible
 import dev.patrickgold.jetpref.datastore.ui.PreferenceUiScope
 
-/** Corner radius of a settings group's card. */
-internal val SettingsGroupCornerRadius = 16.dp
-
-/**
- * A settings section: a small uppercase heading in the accent color over a rounded card holding the section's rows.
- * Same parameters and enabled/visible rules as JetPref's own `PreferenceGroup`, which drew a plain heading over
- * loose rows.
- */
+/** A connected set of preferences with a shared heading and JetPref visibility rules. */
 @Composable
 fun <T : PreferenceModel> PreferenceUiScope<T>.PreferenceGroup(
     modifier: Modifier = Modifier,
@@ -70,7 +57,6 @@ fun <T : PreferenceModel> PreferenceUiScope<T>.PreferenceGroup(
     val isVisible = LocalIsPrefVisible.current && PreferenceDataEvaluatorScope.visibleIf()
     if (!isVisible) return
     val groupPrefs = this.prefs
-    val shape = RoundedCornerShape(SettingsGroupCornerRadius)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -82,9 +68,8 @@ fun <T : PreferenceModel> PreferenceUiScope<T>.PreferenceGroup(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape),
+                .clip(MaterialTheme.shapes.extraLarge),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) card@{
             CompositionLocalProvider(
                 LocalIsPrefEnabled provides isEnabled,
@@ -99,12 +84,10 @@ fun <T : PreferenceModel> PreferenceUiScope<T>.PreferenceGroup(
 
 @Composable
 private fun SettingsGroupHeading(title: String, icon: ImageVector?) {
-    val locale = LocalConfiguration.current.locales[0]
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
-            // TalkBack reads the title as written, not letter by letter from the uppercased label.
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = title
@@ -121,11 +104,8 @@ private fun SettingsGroupHeading(title: String, icon: ImageVector?) {
             )
         }
         Text(
-            text = title.uppercase(locale),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-            ),
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
     }

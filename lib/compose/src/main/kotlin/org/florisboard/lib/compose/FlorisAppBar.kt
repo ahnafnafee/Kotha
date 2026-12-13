@@ -16,10 +16,8 @@
 
 package org.florisboard.lib.compose
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -27,7 +25,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,29 +36,23 @@ fun FlorisAppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    Column(modifier = modifier) {
-        TopAppBar(
-            navigationIcon = navigationIcon ?: {},
-            title = {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                )
-            },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = colorScheme.background,
-                scrolledContainerColor = colorScheme.surfaceContainer,
-                titleContentColor = colorScheme.onSurface,
-                navigationIconContentColor = colorScheme.onSurfaceVariant,
-                actionIconContentColor = colorScheme.onSurfaceVariant,
-            ),
-            scrollBehavior = scrollBehavior,
-        )
-        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = FlorisSurfaceTokens.HairlineAlpha))
-    }
+    TopAppBar(
+        modifier = modifier,
+        navigationIcon = navigationIcon ?: {},
+        title = {
+            Text(
+                text = title,
+                style = if (navigationIcon == null) MaterialTheme.typography.headlineMedium
+                    else MaterialTheme.typography.titleLarge,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+            )
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        scrollBehavior = scrollBehavior,
+    )
 }

@@ -23,7 +23,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +61,11 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,7 +110,6 @@ import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import kotlinx.coroutines.delay
 import org.florisboard.lib.compose.FlorisButton
 import org.florisboard.lib.compose.FlorisSpacing
-import org.florisboard.lib.compose.FlorisSurfaceTokens
 import org.florisboard.lib.compose.stringRes
 
 internal const val SettingsHomeListTag = "settings_home_list"
@@ -336,7 +338,6 @@ private val HomeRowIconSize = 24.dp
 private fun SettingsHomeList(entries: List<SettingsHomeEntry>) {
     // One row open at a time keeps the page short.
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = FlorisSurfaceTokens.HairlineAlpha)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,12 +345,12 @@ private fun SettingsHomeList(entries: List<SettingsHomeEntry>) {
             .testTag(SettingsHomeListTag),
     ) {
         entries.forEachIndexed { index, entry ->
-            if (index > 0) {
-                HorizontalDivider(color = dividerColor)
-            }
             val expanded = expandedId == entry.id
+            val top = if (index == 0 || expanded || entries[index - 1].id == expandedId) 24.dp else 4.dp
+            val bottom = if (index == entries.lastIndex || expanded || entries[index + 1].id == expandedId) 24.dp else 4.dp
             SettingsHomeRow(
                 entry = entry,
+                shape = RoundedCornerShape(top, top, bottom, bottom),
                 expanded = expanded,
                 onClick = {
                     if (entry is SettingsHomeEntry.Link) {
@@ -361,7 +362,7 @@ private fun SettingsHomeList(entries: List<SettingsHomeEntry>) {
             )
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically(tween(ExpandAnimationMillis)) + fadeIn(tween(ExpandAnimationMillis)),
+                enter = expandVertically(spring(dampingRatio = 0.9f, stiffness = 700f)) + fadeIn(tween(ExpandAnimationMillis)),
                 exit = shrinkVertically(tween(ExpandAnimationMillis)) + fadeOut(tween(ExpandAnimationMillis)),
             ) {
                 when (entry) {
@@ -387,6 +388,7 @@ private fun SettingsHomeList(entries: List<SettingsHomeEntry>) {
 @Composable
 private fun SettingsHomeRow(
     entry: SettingsHomeEntry,
+    shape: RoundedCornerShape,
     expanded: Boolean,
     onClick: () -> Unit,
 ) {
@@ -400,88 +402,79 @@ private fun SettingsHomeRow(
             requester.bringIntoView()
         }
     }
-    Row(
+    val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        if (expanded) colors.primaryContainer else colors.surfaceContainer,
+        label = "Settings section",
+    )
+    val foreground = if (expanded) colors.onPrimaryContainer else colors.onSurface
+    ListItem(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(vertical = 1.dp)
             .bringIntoViewRequester(requester)
             .testTag(settingsHomeRowTag(entry.id))
-            .clip(MaterialTheme.shapes.small)
+            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 if (expandable) stateDescription = stateText
-            }
-            .padding(horizontal = FlorisSpacing.Small, vertical = FlorisSpacing.Medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            modifier = Modifier.size(HomeRowIconSize),
-            imageVector = entry.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(modifier = Modifier.width(FlorisSpacing.Large))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = entry.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(
-            imageVector = when {
-                !expandable -> Icons.AutoMirrored.Filled.KeyboardArrowRight
-                expanded -> Icons.Default.ExpandLess
-                else -> Icons.Default.ExpandMore
             },
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+        colors = ListItemDefaults.colors(
+            containerColor = container,
+            headlineColor = foreground,
+            supportingColor = if (expanded) foreground else colors.onSurfaceVariant,
+            trailingIconColor = if (expanded) foreground else colors.onSurfaceVariant,
+        ),
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = if (expanded) MaterialTheme.shapes.medium else CircleShape,
+                color = if (expanded) colors.primary else colors.secondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(entry.icon, contentDescription = null)
+                }
+            }
+        },
+        headlineContent = { Text(entry.title, style = MaterialTheme.typography.titleMedium) },
+        supportingContent = { Text(entry.summary, style = MaterialTheme.typography.bodyMedium) },
+        trailingContent = {
+            Icon(
+                imageVector = when {
+                    !expandable -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    expanded -> Icons.Default.ExpandLess
+                    else -> Icons.Default.ExpandMore
+                },
+                contentDescription = null,
+            )
+        },
+    )
 }
 
 @Composable
 private fun SettingsHomeLinkRow(link: SettingsHomeLink) {
-    Row(
+    ListItem(
         modifier = Modifier
-            .fillMaxWidth()
+            .padding(vertical = 1.dp)
             .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = link.onClick)
-            // The start lines the link up with the row titles above it: the row's padding, icon and gap.
-            .padding(start = FlorisSpacing.Small + HomeRowIconSize + FlorisSpacing.Large, end = FlorisSpacing.Small, top = FlorisSpacing.Medium, bottom = FlorisSpacing.Medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = link.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+            .clickable(role = Role.Button, onClick = link.onClick),
+        headlineContent = { Text(link.title) },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    )
 }
 
 @Composable
 private fun SettingsHomeSearchField(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = FlorisSpacing.XSmall)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = FlorisSurfaceTokens.HairlineAlpha), shape)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
-            .padding(horizontal = FlorisSpacing.Medium, vertical = FlorisSpacing.Medium),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -508,14 +501,12 @@ private fun SettingsHomeSetupCard(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = FlorisSpacing.XSmall)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, tone.copy(alpha = 0.4f), shape)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(FlorisSpacing.Large),
         verticalArrangement = Arrangement.spacedBy(FlorisSpacing.Medium),
     ) {
@@ -548,21 +539,15 @@ private fun SettingsHomeSetupCard(
 
 @Composable
 private fun SettingsHomeActiveBadge() {
-    Row(
+    Surface(
         modifier = Modifier.padding(end = FlorisSpacing.Large),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FlorisSpacing.Small),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
         Text(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             text = stringRes(R.string.settings__home__active),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
