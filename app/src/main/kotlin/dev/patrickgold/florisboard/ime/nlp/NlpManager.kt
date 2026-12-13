@@ -31,6 +31,7 @@ import dev.patrickgold.florisboard.ime.dictionary.LearnedWordText
 import dev.patrickgold.florisboard.ime.dictionary.PersonalBigramStore
 import dev.patrickgold.florisboard.ime.dictionary.PersonalTrigramStore
 import dev.patrickgold.florisboard.ime.editor.EditorCompatibilityPolicy
+import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
@@ -551,13 +552,24 @@ class NlpManager(
                         languageTag = subtype.primaryLocale.languageTag(),
                         known = (typedWordKnown && !typedWordLooksLikeSlip).takeIf { suggestionsEnabled },
                     )
-                    val merged = InternalSuggestionOrder.merge(
-                        wordSuggestions = EdgeProjection.apply(scriptSuggestions, edge?.get()),
-                        emojiSuggestions = emojiSuggestions,
-                        ghostTextCandidate = ghostTextCandidate,
-                        composingText = content.composingText,
-                        emojiTriggerPrefix = prefs.emoji.suggestionType.get().prefix,
-                    )
+                    val emailToken = EmailSuggestions.token(content.textBeforeSelection)
+                    val known = if (requestPrivacy.isPrivateSession || requestPrivacy.isEditorSensitive) {
+                        emptyList()
+                    } else emailAddressStore.list()
+                    // Word predictions are noise in an address field, so it shows only addresses.
+                    val merged = if (variation == KeyVariation.EMAIL_ADDRESS) {
+                        if (content.selection.isSelectionMode) emptyList()
+                        else EmailSuggestions.forStrip(EmailSuggestions.suggest(emailToken, known))
+                            .map { EmailSuggestionCandidate(it, emailToken.length) }
+                    } else {
+                        InternalSuggestionOrder.merge(
+                            wordSuggestions = EdgeProjection.apply(scriptSuggestions, edge?.get()),
+                            emojiSuggestions = emojiSuggestions,
+                            ghostTextCandidate = ghostTextCandidate,
+                            composingText = content.composingText,
+                            emojiTriggerPrefix = prefs.emoji.suggestionType.get().prefix,
+                        )
+                    }
                     val forgetChip = learnedWordForgetOffer.chipFor(currentWord, content.textBeforeSelection, requestId)
                     internalSuggestions = requestId to
                         (forgetChip?.let { LearnedWordForgetOffer.place(it, merged) } ?: merged)
@@ -1180,6 +1192,17 @@ class NlpManager(
     fun onClipboardPasted(item: ClipboardItem) {
         clipboardSuggestionProvider.dismiss(item)
         assembleCandidates()
+    }
+
+    private val emailAddressStore by lazy { EmailAddressStore(appContext.noBackupFilesDir) }
+
+    /** Saves the addresses in an email field the user is leaving, unless the session is private. */
+    fun learnEmailField(info: FlorisEditorInfo, text: CharSequence) {
+        if (EditorCompatibilityPolicy.snapshot(info).keyVariation != KeyVariation.EMAIL_ADDRESS) return
+        if (keyboardManager.activeState.isIncognitoMode ||
+            SensitiveFieldGuard.isSensitive(info.inputAttributes.raw, info.imeOptions.raw)
+        ) return
+        scope.launch { emailAddressStore.learn(text) }
     }
 
     /** Typing or picking another word retires the offered clip, as SwiftKey does. */

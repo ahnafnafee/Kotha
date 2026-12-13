@@ -35,6 +35,7 @@ import dev.patrickgold.florisboard.ime.cjk.MixedScriptSpacing
 import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.NumericPasswordScramblePolicy
+import dev.patrickgold.florisboard.ime.nlp.EmailSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.profile.PerAppBooleanOverride
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfilePolicy
@@ -79,6 +80,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     protected override fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInput(editorInfo: FlorisEditorInfo) {
+        // Moving focus between fields can restart input without finishing the old one.
+        nlpManager.learnEmailField(activeInfo, activeContent.text)
         pendingDot = null
         // A physical keyboard types into fields whose input view never starts
         // (a Chrome page focused with the on-screen keyboard hidden), so the
@@ -342,7 +345,13 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         typingEdit = null
     }
 
+    override fun handleFinishInputView() {
+        nlpManager.learnEmailField(activeInfo, activeContent.text)
+        super.handleFinishInputView()
+    }
+
     override fun handleFinishInput() {
+        nlpManager.learnEmailField(activeInfo, activeContent.text)
         nlpManager.resetPredictionContext()
         super.handleFinishInput()
     }
@@ -457,6 +466,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      *
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
+    fun commitEmailSuggestion(candidate: EmailSuggestionCandidate): Boolean {
+        if (activeInfo.isRawInputEditor) return false
+        typingEdit = null
+        phantomSpace.setInactive()
+        nlpManager.dismissClipboardSuggestion()
+        return replaceBeforeCursor(candidate.replaceLength, candidate.text.toString()).also {
+            if (it) currentInputConnection()?.finishComposingText()
+        }
+    }
+
     fun commitCompletion(candidate: SuggestionCandidate): Boolean {
         typingEdit = null
         val text = candidate.text.toString()

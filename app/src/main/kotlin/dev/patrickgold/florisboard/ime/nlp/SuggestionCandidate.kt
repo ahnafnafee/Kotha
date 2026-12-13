@@ -156,6 +156,19 @@ data class WordSuggestionCandidate(
     override val icon: ImageVector? = null
 }
 
+/** A full address for an email field; it replaces the [replaceLength] chars typed before the cursor. */
+data class EmailSuggestionCandidate(
+    override val text: CharSequence,
+    val replaceLength: Int,
+) : SuggestionCandidate {
+    override val secondaryText: CharSequence? = null
+    override val confidence: Double = 1.0
+    override val isEligibleForAutoCommit: Boolean = false
+    override val isEligibleForUserRemoval: Boolean = false
+    override val icon: ImageVector? = null
+    override val sourceProvider: SuggestionProvider? = null
+}
+
 data class GlideAlternativeSuggestionCandidate(
     val alternative: String,
     val committed: String,

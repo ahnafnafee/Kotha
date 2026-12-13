@@ -141,11 +141,12 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
     val editor by context.editorInstance()
     val info by editor.activeInfoFlow.collectAsState()
     val liveCandidates by nlpManager.activeCandidatesFlow.collectAsState()
-    val password = EditorCompatibilityPolicy.snapshot(info).keyVariation == KeyVariation.PASSWORD
+    val variation = EditorCompatibilityPolicy.snapshot(info).keyVariation
+    val password = variation == KeyVariation.PASSWORD
     val suggestionsEnabled by prefs.suggestion.enabled.collectAsState()
     val candidates = when {
         !password && liveCandidates.isNotEmpty() -> liveCandidates
-        info.inputAttributes.type == InputAttributes.Type.TEXT &&
+        info.inputAttributes.type == InputAttributes.Type.TEXT && variation != KeyVariation.EMAIL_ADDRESS &&
             keyboardManager.activeState.keyboardMode == KeyboardMode.CHARACTERS &&
             suggestionsEnabled && nlpManager.wordSuggestionsEnabled() -> starterWords
         else -> emptyList()

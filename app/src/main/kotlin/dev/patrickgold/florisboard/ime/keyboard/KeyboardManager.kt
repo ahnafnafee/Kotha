@@ -67,6 +67,7 @@ import dev.patrickgold.florisboard.ime.nlp.LearnedWordForgetOffer
 import dev.patrickgold.florisboard.ime.nlp.LearnedWordForgetSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionPrivacyPolicy
+import dev.patrickgold.florisboard.ime.nlp.EmailSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.wm.BengaliPhonetic
@@ -587,6 +588,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         if (candidate is GlideAlternativeSuggestionCandidate) {
             return commitGlideAlternativeCandidate(candidate)
+        }
+        if (candidate is EmailSuggestionCandidate) {
+            return editorInstance.commitEmailSuggestion(candidate)
         }
         val committed = when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
