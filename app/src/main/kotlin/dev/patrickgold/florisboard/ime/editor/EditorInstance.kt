@@ -499,8 +499,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
     }
 
+    private fun pasteLiteral(text: CharSequence?): Boolean {
+        if (text.isNullOrEmpty()) return false
+        pendingDot = null
+        autoSpace.setInactive()
+        phantomSpace.setInactive()
+        return super.commitText(text.toString()).also { if (it) updateLastCommitPosition() }
+    }
+
     /**
-     * Commits the given [ClipboardItem]. If the clip data is text (incl. HTML), it delegates to [commitText].
+     * Commits the given [ClipboardItem]. Text bypasses typing and punctuation transformations.
      * If the item has a content URI (and the EditText supports it), the item is committed as rich data.
      * This allows for committing (e.g) images.
      *
@@ -513,9 +521,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val mimeTypes = item.mimeTypes
         return when (item.type) {
             ItemType.TEXT -> {
-                commitText(item.text.toString()).also {
-                    updateLastCommitPosition()
-                }
+                pasteLiteral(item.text).also { if (it) nlpManager.onClipboardPasted(item) }
             }
             ItemType.IMAGE, ItemType.VIDEO -> {
                 item.uri ?: return false
@@ -773,8 +779,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         phantomSpace.setInactive()
         val directPasteText = clipboardManager.primaryTextForDirectPaste()
         val result = if (directPasteText != null) {
-            commitText(directPasteText.toString()).also {
-                updateLastCommitPosition()
+            pasteLiteral(directPasteText).also {
                 if (prefs.clipboard.historyHideOnPaste.get()) {
                     keyboardManager.transitionToImeUiMode(ImeUiMode.TEXT)
                 }

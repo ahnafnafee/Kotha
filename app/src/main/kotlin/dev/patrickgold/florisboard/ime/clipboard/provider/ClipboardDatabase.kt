@@ -216,7 +216,7 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
                 type,
                 text,
                 uri,
-                System.currentTimeMillis(),
+                data.description.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis(),
                 false,
                 mimeTypes,
                 isSensitive || isTextSensitive,

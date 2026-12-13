@@ -784,6 +784,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             isIncognitoMode = activeState.isIncognitoMode,
         )
         screenshotHistory.input(shouldSecureImeWindow)
+        if (!shouldSecureImeWindow) clipboardManager().value.refreshRecentText()
         if (shouldSecureImeWindow) {
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         } else {

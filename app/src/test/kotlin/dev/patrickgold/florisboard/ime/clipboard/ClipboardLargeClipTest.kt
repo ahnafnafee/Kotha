@@ -137,8 +137,7 @@ private fun allocatedBytesDuring(block: () -> Unit): Long {
     val bean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     check(bean.isThreadAllocatedMemorySupported) { "thread allocation counters are unavailable" }
     bean.isThreadAllocatedMemoryEnabled = true
-    val threadId = Thread.currentThread().threadId()
-    val before = bean.getThreadAllocatedBytes(threadId)
+    val before = bean.currentThreadAllocatedBytes
     block()
-    return bean.getThreadAllocatedBytes(threadId) - before
+    return bean.currentThreadAllocatedBytes - before
 }

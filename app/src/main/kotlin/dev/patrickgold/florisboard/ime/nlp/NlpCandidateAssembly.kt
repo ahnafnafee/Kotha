@@ -56,7 +56,17 @@ internal class NlpCandidateAssembler(
                     isPrivateSession = keyboardManager.activeState.isIncognitoMode,
                 )
             )
-            addAll(internalSuggestions)
+            // A single quick-paste chip takes the left slot. Keep the best
+            // prediction in the center and move the displaced word to the end.
+            if (size == 1 && first() is ClipboardSuggestionCandidate &&
+                internalSuggestions.size >= 2 && internalSuggestions[0] is WordSuggestionCandidate &&
+                internalSuggestions[1] is WordSuggestionCandidate
+            ) {
+                addAll(internalSuggestions.drop(1))
+                add(internalSuggestions.first())
+            } else {
+                addAll(internalSuggestions)
+            }
         }
     }
 }

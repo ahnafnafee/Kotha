@@ -25,6 +25,13 @@ import io.kotest.matchers.shouldBe
  * passwords / addresses in the smartbar while the device is locked.
  */
 class ClipboardSuggestionLockGateTest : FunSpec({
+    test("a new copy is independent of the history ID and expires at the limit") {
+        RecentClipPolicy.offer(100L, 100L, 110L, 60) shouldBe false
+        RecentClipPolicy.offer(101L, 100L, 110L, 60) shouldBe true
+        RecentClipPolicy.offer(101L, 100L, 60101L, 60) shouldBe false
+        RecentClipPolicy.offer(101L, 100L, 99L, 60) shouldBe false
+    }
+
     test("does not suppress when both device unlocked and keyguard not showing") {
         ClipboardSuggestionLockGate.shouldSuppress(isDeviceLocked = false, isKeyguardLocked = false) shouldBe false
     }

@@ -259,9 +259,29 @@ class ClipboardManager(
      * Called by system clipboard when the system primary clip has changed.
      */
     override fun onPrimaryClipChanged() {
+        if (prefs.clipboard.useInternalClipboard.get() && prefs.clipboard.syncToFloris.get() == ClipboardSyncBehavior.NO_EVENTS) return
+        receiveSystemClip(systemClipboardManager.primaryClip)
+    }
+
+    /** Recover a copy made before the IME process registered its listener. */
+    fun refreshRecentText() {
+        if (!prefs.clipboard.suggestionEnabled.get() || prefs.clipboard.useInternalClipboard.get()) return
+        val data = try {
+            systemClipboardManager.primaryClip
+        } catch (_: SecurityException) {
+            null
+        } ?: return
+        val copied = data.description.timestamp
+        if (copied <= (primaryClip?.creationTimestampMs ?: 0L)) return
+        if (System.currentTimeMillis() - copied !in 0L until prefs.clipboard.suggestionTimeout.get() * 1000L) return
+        if (data.itemCount > 0 && data.getItemAt(0).text != null && data.getItemAt(0).uri == null) {
+            receiveSystemClip(data)
+        }
+    }
+
+    private fun receiveSystemClip(systemPrimaryClip: ClipData?) {
         val syncBehavior = prefs.clipboard.syncToFloris.get()
         if (!prefs.clipboard.useInternalClipboard.get() || syncBehavior != ClipboardSyncBehavior.NO_EVENTS) {
-            val systemPrimaryClip = systemClipboardManager.primaryClip
             // Taken here, on the main thread, so revisions follow the order the changes happened in.
             val revision = clipRevisions.arrive()
             val callback = CallbackRevision(revision)
@@ -308,7 +328,8 @@ class ClipboardManager(
                     val isDuplicate = when {
                         a === b -> true
                         a == null -> false
-                        else -> a.text == b.text && a.uri == b.uri
+                        else -> a.text == b.text && a.uri == b.uri &&
+                            primaryClipLastFromCallback?.description?.timestamp == systemPrimaryClip.description.timestamp
                     }
                     // Callbacks run in parallel, so an older one can get here after a newer one.
                     // It leaves the newer one's clip in place.
@@ -334,7 +355,8 @@ class ClipboardManager(
                     // the clip it replaced, so this copy is imported again instead.
                     val shown = primaryClip
                     claimedAsPrimary = shown != null &&
-                        ((isDuplicate && shown === owner?.shows) || shown.isEqualTo(systemPrimaryClip)) &&
+                        ((isDuplicate && shown === owner?.shows) || (shown.isEqualTo(systemPrimaryClip) &&
+                            (shown.type != ItemType.TEXT || shown.creationTimestampMs >= systemPrimaryClip.description.timestamp))) &&
                         clipRevisions.claimIfNewest(revision) { primaryClip === shown }
                     if (claimedAsPrimary) {
                         callback.shows = shown

@@ -54,6 +54,9 @@ import org.florisboard.lib.android.systemServiceOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,13 +71,11 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.properties.Delegates
 
-private const val BLANK_STR_PATTERN = "^\\s*$"
 
 class NlpManager(
     context: Context,
     internal val addonHub: NlpAddonHub,
 ) {
-    private val blankStrRegex = Regex(BLANK_STR_PATTERN)
 
     private val appContext = context.applicationContext
     private val prefs by FlorisPreferenceStore
@@ -147,8 +148,17 @@ class NlpManager(
     var debugOverlayVersion = MutableStateFlow(0)
 
     init {
-        clipboardManager.primaryClipFlow.collectLatestIn(scope) {
-            assembleCandidates()
+        scope.launch {
+            combine(clipboardManager.primaryClipFlow, prefs.clipboard.suggestionTimeout.asFlow()) { clip, seconds ->
+                clip?.creationTimestampMs?.plus(seconds * 1000L)
+            }.collectLatest { expires ->
+                assembleCandidates()
+                val remaining = (expires ?: 0L) - System.currentTimeMillis()
+                if (remaining > 0L) {
+                    delay(remaining)
+                    assembleCandidates()
+                }
+            }
         }
         prefs.suggestion.enabled.asFlow().collectLatestIn(scope) {
             assembleCandidates()
@@ -1079,8 +1089,21 @@ class NlpManager(
 
     private fun String.normalizedCandidateSignalKey(): String? = candidateSignalKeyOf(this)
 
+    fun onClipboardPasted(item: ClipboardItem) {
+        clipboardSuggestionProvider.dismiss(item)
+        assembleCandidates()
+    }
+
     inner class ClipboardSuggestionProvider internal constructor(private val context: Context) : SuggestionProvider {
-        private var lastClipboardItemId: Long = -1
+        // History-disabled clips share id zero. A copy has its own timestamp
+        // even if the history database reuses or assigns the row ID later.
+        @Volatile private var dismissedAt = -1L
+
+        fun dismiss(item: ClipboardItem) {
+            if (item.creationTimestampMs == clipboardManager.primaryClip?.creationTimestampMs) {
+                dismissedAt = item.creationTimestampMs
+            }
+        }
         private val keyguardManager = context.systemServiceOrNull(AndroidKeyguardManager::class)
 
         override val providerId = "org.florisboard.nlp.providers.clipboard"
@@ -1115,14 +1138,20 @@ class NlpManager(
                 return emptyList()
             }
 
-            val currentItem = validateClipboardItem(clipboardManager.primaryClip, lastClipboardItemId, content.text)
-                ?: return emptyList()
+            val info = editorInstance.activeInfo
+            if (isPrivateSession || SensitiveFieldGuard.isSensitive(info.inputAttributes.raw, info.imeOptions.raw)) {
+                return emptyList()
+            }
+            val currentItem = clipboardManager.primaryClip ?: return emptyList()
+            if (currentItem.type != ItemType.TEXT || currentItem.isSensitive || currentItem.text.isNullOrBlank()) {
+                return emptyList()
+            }
 
             return buildList {
                 val now = System.currentTimeMillis()
-                if ((now - currentItem.creationTimestampMs) < prefs.clipboard.suggestionTimeout.get() * 1000) {
+                if (RecentClipPolicy.offer(currentItem.creationTimestampMs, dismissedAt, now, prefs.clipboard.suggestionTimeout.get())) {
                     add(ClipboardSuggestionCandidate(currentItem, sourceProvider = this@ClipboardSuggestionProvider, context = context))
-                    if (currentItem.isSensitive) {
+                    if (content.text.isNotBlank()) {
                         return@buildList
                     }
                     if (currentItem.type == ItemType.TEXT) {
@@ -1163,9 +1192,8 @@ class NlpManager(
         }
 
         override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
-            if (candidate is ClipboardSuggestionCandidate) {
-                lastClipboardItemId = candidate.clipboardItem.id
-            }
+            // EditorInstance dismisses successful pastes synchronously, including
+            // those from the clipboard panel and the paste action.
         }
 
         override suspend fun notifySuggestionReverted(subtype: Subtype, candidate: SuggestionCandidate) {
@@ -1174,7 +1202,7 @@ class NlpManager(
 
         override suspend fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {
             if (candidate is ClipboardSuggestionCandidate) {
-                lastClipboardItemId = candidate.clipboardItem.id
+                dismiss(candidate.clipboardItem)
                 return true
             }
             return false
@@ -1192,15 +1220,10 @@ class NlpManager(
             // Do nothing
         }
 
-        private fun validateClipboardItem(currentItem: ClipboardItem?, lastItemId: Long, contentText: String) =
-            currentItem?.takeIf {
-                // Check if already used
-                it.id != lastItemId
-                    // Check if content is empty
-                    && contentText.isBlank()
-                    // Check if clipboard content has any valid characters
-                    && !currentItem.text.isNullOrBlank()
-                    && !blankStrRegex.matches(currentItem.text)
-            }
     }
+}
+
+internal object RecentClipPolicy {
+    fun offer(copiedAt: Long, dismissedAt: Long, now: Long, timeoutSeconds: Int): Boolean =
+        copiedAt != dismissedAt && now - copiedAt in 0L until timeoutSeconds * 1000L
 }
