@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.context.ContextModelStore
 import dev.patrickgold.florisboard.ime.nlp.latin.ColdStartNextWordPriors
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
+import dev.patrickgold.florisboard.ime.nlp.latin.OfflineEnglishModel
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfilePolicy
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfiles
 import dev.patrickgold.florisboard.ime.profile.PerAppSuggestionAggressiveness
@@ -208,6 +209,13 @@ class NlpManager(
         scope.launch {
             emojiSuggestionProvider.preload(subtype)
             providerRegistry.preload(subtype)
+            // Keep model setup outside the provider lifecycle lock so typing can start immediately.
+            if (subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId &&
+                subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true) &&
+                prefs.suggestion.nextWordPrediction.get() && wordSuggestionsEnabled()
+            ) {
+                OfflineEnglishModel.preload(appContext)
+            }
         }
     }
 

@@ -9,6 +9,10 @@ import java.nio.ByteOrder
 import java.nio.LongBuffer
 import kotlin.math.exp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Read only the optional, bundled US English model. Never execute a model from a user ZIP. */
@@ -46,13 +50,14 @@ internal class OfflineEnglishModel private constructor(
         val hasHistory: Boolean,
     )
 
-    private fun forecast(context: List<String>): Forecast {
+    private suspend fun forecast(context: List<String>): Forecast {
         val input = context.map(::id).toLongArray()
         val alternatives = scores(input)
         val top = alternatives.first()
         // Even a diffuse first step can lead to a predictable second word.
         // Evaluate the conditional probability after appending the proposed word.
         val extension = if (input.size == 1 && input[0] == UNKNOWN) null else {
+            currentCoroutineContext().ensureActive()
             val next = scores(input + ids.getValue(top.first)).firstOrNull()
             next?.takeIf { it.second >= 0.15 }?.first
         }
@@ -61,16 +66,34 @@ internal class OfflineEnglishModel private constructor(
 
     companion object {
         private const val UNKNOWN = 2L
-        @Volatile private var instance: OfflineEnglishModel? = null
-        @Volatile private var unavailable = false
+        private val inference = Mutex()
+        private var instance: OfflineEnglishModel? = null
+        private var unavailable = false
 
-        suspend fun predict(context: Context, history: List<String>): Forecast? = withContext(Dispatchers.Default) {
-            if (unavailable || history.isEmpty()) return@withContext null
+        suspend fun preload(context: Context) {
+            withModel(context) { Unit }
+        }
+
+        suspend fun predict(context: Context, history: List<String>): Forecast? {
+            if (history.isEmpty()) return null
+            return withModel(context) { it.forecast(history) }
+        }
+
+        // A queued request can be cancelled while another request is inside native code.
+        private suspend fun <T> withModel(
+            context: Context,
+            action: suspend (OfflineEnglishModel) -> T,
+        ): T? = inference.withLock {
+            if (unavailable) return@withLock null
             try {
-                val model = instance ?: synchronized(this@Companion) {
-                    instance ?: load(context.assets.open("offline/en_US.lm").use { it.readBytes() }).also { instance = it }
+                val model = instance ?: withContext(Dispatchers.IO) {
+                    val bytes = context.assets.open("offline/en_US.lm").use { it.readBytes() }
+                    load(bytes).also { instance = it }
                 }
-                model.forecast(history)
+                withContext(Dispatchers.Default) {
+                    currentCoroutineContext().ensureActive()
+                    action(model)
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (error: Exception) {
