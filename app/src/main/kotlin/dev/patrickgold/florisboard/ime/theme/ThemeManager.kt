@@ -329,7 +329,7 @@ class ThemeManager(context: Context) {
                 context.resources.getDimension(R.dimen.suggestion_chip_fg_title_margin_bottom).toInt(),
             )
             setTextColor(fgColor.toArgb())
-            setTextSize(16f)
+            setTextSize(13.5f)
             build()
         }
         val subtitleStyle = TextViewStyle.Builder().run {
@@ -340,7 +340,7 @@ class ThemeManager(context: Context) {
                 context.resources.getDimension(R.dimen.suggestion_chip_fg_subtitle_margin_bottom).toInt(),
             )
             setTextColor(ColorUtils.setAlphaComponent(fgColor.toArgb(), 150))
-            setTextSize(14f)
+            setTextSize(12f)
             build()
         }
         val suggestionStyle = InlineSuggestionUi.newStyleBuilder().run {

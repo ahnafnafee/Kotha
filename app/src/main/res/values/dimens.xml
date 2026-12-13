@@ -19,11 +19,11 @@
 
     <!-- SwiftKey suggestion strip is unchipped — text on the strip with vertical
          dividers. Drop the chip pill (was 32dp) to a flat 6dp. -->
-    <dimen name="suggestions_chip_corner_radius">6dp</dimen>
+    <dimen name="suggestions_chip_corner_radius">32dp</dimen>
 
-    <dimen name="suggestion_chip_bg_padding_start">13dp</dimen>
+    <dimen name="suggestion_chip_bg_padding_start">8dp</dimen>
     <dimen name="suggestion_chip_bg_padding_top">0dp</dimen>
-    <dimen name="suggestion_chip_bg_padding_end">13dp</dimen>
+    <dimen name="suggestion_chip_bg_padding_end">8dp</dimen>
     <dimen name="suggestion_chip_bg_padding_bottom">0dp</dimen>
 
     <dimen name="suggestion_chip_fg_title_margin_start">4dp</dimen>

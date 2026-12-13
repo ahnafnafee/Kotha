@@ -378,7 +378,10 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                     ExtendedActionsToggle()
                     CenterContent()
                     StickyAction()
-                    if (isFluentTheme() && prefs.smartbar.actionArrangement.collectAsState().value.stickyAction == null) {
+                    // Balance prediction slots only. Autofill owns all space after the toggle.
+                    if (!shouldShowInlineSuggestionsUi && isFluentTheme() &&
+                        prefs.smartbar.actionArrangement.collectAsState().value.stickyAction == null
+                    ) {
                         Box(Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(0.67f))
                     }
                 } else {

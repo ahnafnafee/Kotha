@@ -19,6 +19,9 @@ package dev.patrickgold.florisboard.ime.smartbar
 import android.os.Build
 import android.view.View
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +36,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -62,6 +67,24 @@ fun InlineSuggestionsStyleCache() {
     }
 }
 
+// Horizontal scrolling preserves the viewport minimum width. Center short
+// groups within it and let wider groups scroll from their leading edge.
+@Composable
+internal fun InlineChipRow(modifier: Modifier, scrollState: ScrollState, content: @Composable () -> Unit) {
+    Row(
+        modifier
+            .fillMaxSize()
+            .florisHorizontalScroll(
+                state = scrollState,
+                scrollbarHeight = CandidatesRowScrollbarHeight,
+            ),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        content()
+    }
+}
+
 @RequiresApi(Build.VERSION_CODES.R)
 @Composable
 fun InlineSuggestionsUi(
@@ -72,25 +95,18 @@ fun InlineSuggestionsUi(
     val numPopupsShowing by GlobalStateNumPopupsShowing.collectAsState()
     val isZOrderedOnTop by remember { derivedStateOf { numPopupsShowing == 0 } }
 
-    Row(
-        modifier
-            .fillMaxSize()
-            .florisHorizontalScroll(
-                state = scrollState,
-                scrollbarHeight = CandidatesRowScrollbarHeight,
-            ),
-    ) {
+    InlineChipRow(modifier, scrollState) {
         for (inlineSuggestion in inlineSuggestions) {
             if (inlineSuggestion.view == null) {
                 continue
             }
             var chipPos by remember { mutableStateOf(IntOffset.Zero) }
-            val corderRadius = dimensionResource(R.dimen.suggestions_chip_corner_radius)
-            val shape = remember(corderRadius) { RoundedCornerShape(corderRadius) }
+            val shape = RoundedCornerShape(dimensionResource(R.dimen.suggestions_chip_corner_radius))
             AndroidView(
                 modifier = Modifier
                     .onGloballyPositioned { chipPos = it.positionInParent().toIntOffset() }
                     .padding(InlineSuggestionsChipMargin)
+                    .border(1.dp, Color.Gray.copy(alpha = 0.45f), shape)
                     .clip(shape),
                 factory = { inlineSuggestion.view },
                 update = { view ->
