@@ -20,6 +20,28 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class NlpInlineAutofillTest : FunSpec({
+    test("dismissal hides refreshes until a manual request") {
+        val field = InlineFieldState<Int>()
+        field.publish(field.beginResponse(), listOf(1))
+        field.dismiss()
+        field.publish(field.beginResponse(), listOf(2))
+        field.visible.value shouldBe emptyList()
+        field.restore() shouldBe true
+        field.visible.value shouldBe listOf(2)
+    }
+
+    test("new fields discard hidden chips and reject late responses") {
+        val field = InlineFieldState<Int>()
+        field.publish(field.beginResponse(), listOf(1))
+        field.dismiss()
+        val late = field.beginResponse()
+        field.reset()
+        field.publish(late, listOf(2))
+        field.restore() shouldBe false
+        field.publish(field.beginResponse(), listOf(3))
+        field.visible.value shouldBe listOf(3)
+    }
+
     test("inline suggestion presentation bounds never use zero or unbounded dimensions") {
         InlineSuggestionSizePolicy.presentationMinDimensions.widthPx shouldBe 1
         InlineSuggestionSizePolicy.presentationMinDimensions.heightPx shouldBe 1

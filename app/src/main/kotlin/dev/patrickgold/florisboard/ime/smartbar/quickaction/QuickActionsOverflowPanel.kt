@@ -30,6 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import dev.patrickgold.florisboard.FlorisImeService
+import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
@@ -49,6 +52,7 @@ fun QuickActionsOverflowPanel() {
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
 
+    val inlineSuggestions by NlpInlineAutofill.suggestions.collectAsState()
     val actionArrangement by prefs.smartbar.actionArrangement.collectAsState()
     val perAppProfilesEnabled by prefs.smartbar.perAppProfilesEnabled.collectAsState()
     val perAppKeyboardProfiles by prefs.privacy.perAppKeyboardProfiles.collectAsState()
@@ -95,6 +99,27 @@ fun QuickActionsOverflowPanel() {
                 .fillMaxWidth(),
             columns = GridCells.Adaptive(FlorisImeSizing.smartbarHeight.coerceAtLeast(1.dp) * 2.2f),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                val dismiss = inlineSuggestions.isNotEmpty()
+                SnyggButton(
+                    elementName = FlorisImeUi.SmartbarActionsOverflowCustomizeButton.elementName,
+                    modifier = Modifier.wrapContentWidth(),
+                    onClick = {
+                        keyboardManager.activeState.isActionsOverflowVisible = false
+                        if (dismiss) {
+                            NlpInlineAutofill.dismissForField()
+                        } else if (!NlpInlineAutofill.restoreForField()) {
+                            val accepted = FlorisImeService.currentInputConnection()
+                                ?.performContextMenuAction(android.R.id.autofill)
+                            if (accepted != true) {
+                                Toast.makeText(context, R.string.autofill_unavailable, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                ) {
+                    SnyggText(text = stringRes(if (dismiss) R.string.autofill_dismiss else R.string.autofill_request))
+                }
+            }
             items(visibleActions) { action ->
                 QuickActionButton(
                     action = action,

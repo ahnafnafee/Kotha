@@ -28,15 +28,12 @@ import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import dev.patrickgold.florisboard.lib.devtools.flogWarning
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 data class NlpInlineAutofillSuggestion(
     val info: InlineSuggestionInfo,
@@ -52,15 +49,48 @@ data class InlineSuggestionDimensions(
     }
 }
 
-object NlpInlineAutofill {
-    private val currentSequenceId = AtomicInteger(0)
-
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-
-    private val setterGuard = Mutex()
-
-    val suggestions: StateFlow<List<NlpInlineAutofillSuggestion>>
+/** Only the current field may publish inflated views. Dismissal survives provider refreshes. */
+internal class InlineFieldState<T> {
+    private var generation = 0L
+    private var dismissed = false
+    private var latest = emptyList<T>()
+    val visible: StateFlow<List<T>>
         field = MutableStateFlow(emptyList())
+
+    @Synchronized fun beginResponse(): Long = ++generation
+
+    @Synchronized fun publish(id: Long, items: List<T>) {
+        if (id != generation) return
+        latest = items
+        if (!dismissed) visible.value = items
+    }
+
+    @Synchronized fun dismiss() {
+        dismissed = true
+        visible.value = emptyList()
+    }
+
+    @Synchronized fun restore(): Boolean {
+        dismissed = false
+        visible.value = latest
+        return latest.isNotEmpty()
+    }
+
+    @Synchronized fun reset() {
+        generation++
+        dismissed = false
+        latest = emptyList()
+        visible.value = emptyList()
+    }
+}
+
+object NlpInlineAutofill {
+    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val fieldState = InlineFieldState<NlpInlineAutofillSuggestion>()
+    val suggestions = fieldState.visible
+
+    fun dismissForField() = fieldState.dismiss()
+    fun restoreForField() = fieldState.restore()
 
     var suggestionsChipHeightPx: Int = 0
 
@@ -88,10 +118,10 @@ object NlpInlineAutofill {
 
     @RequiresApi(Build.VERSION_CODES.R)
     fun showInlineSuggestions(context: Context, rawSuggestions: List<InlineSuggestion>): Boolean {
-        val sequenceId = generateSequenceId()
+        val sequenceId = fieldState.beginResponse()
 
         if (rawSuggestions.isEmpty()) {
-            clearInlineSuggestions(sequenceId)
+            fieldState.publish(sequenceId, emptyList())
             return false
         }
 
@@ -126,43 +156,15 @@ object NlpInlineAutofill {
                 return@launch
             }
 
-            val inflatedSuggestions = suggestionsArray.filterNotNull().sortedByDescending { it.info.isPinned }
-            // withLock releases the mutex in a finally, so an exception or
-            // coroutine cancellation between acquire and release can no longer
-            // leave the guard permanently locked (which would silently freeze
-            // every later inline-suggestion update for the process lifetime).
-            setterGuard.withLock {
-                flogInfo { "showInlineSuggestions: [${sequenceId}] successfully inflated " +
-                    "${inflatedSuggestions.count { it.view != null }} out of ${inflatedSuggestions.size} suggestions" }
-                if (currentSequenceId.get() == sequenceId) {
-                    flogInfo { "showInlineSuggestions: [${sequenceId}] setting suggestions" }
-                    suggestions.value = inflatedSuggestions
-                } else {
-                    flogWarning { "showInlineSuggestions: [${sequenceId}] seqId != current, skip setting suggestions" }
-                }
-            }
+            val inflatedSuggestions = suggestionsArray.filterNotNull()
+                .filter { it.view != null }.sortedByDescending { it.info.isPinned }
+            fieldState.publish(sequenceId, inflatedSuggestions)
         }
 
         return true
     }
 
-    fun clearInlineSuggestions() {
-        // Increment sequence id to invalidate eventual pending suggestions
-        clearInlineSuggestions(generateSequenceId())
-    }
-
-    private fun clearInlineSuggestions(sequenceId: Int) {
-        scope.launch {
-            setterGuard.withLock {
-                flogInfo { "clearInlineSuggestions: [${sequenceId}] clearing suggestions" }
-                suggestions.value = emptyList()
-            }
-        }
-    }
-
-    private fun generateSequenceId(): Int {
-        return currentSequenceId.incrementAndGet()
-    }
+    fun clearInlineSuggestions() = fieldState.reset()
 }
 
 object InlineSuggestionSizePolicy {

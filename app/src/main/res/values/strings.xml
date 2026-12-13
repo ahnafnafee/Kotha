@@ -247,6 +247,9 @@
     <string name="quick_action__drag_marker__tooltip" comment="This action is only used as a placeholder in the actions editor drag and drop screen and only visible in debug mode">Current drag marker position</string>
     <string name="quick_action__noop" comment="Noop=no operation; this action is only used as a placeholder in the actions editor drag and drop screen">None</string>
     <string name="quick_action__noop__tooltip" comment="Noop=no operation; this action is only used as a placeholder in the actions editor drag and drop screen">No operation</string>
+    <string name="autofill_request">Request autofill</string>
+    <string name="autofill_dismiss">Dismiss autofill</string>
+    <string name="autofill_unavailable">Autofill is unavailable for this field</string>
     <string name="quick_actions_overflow__customize_actions_button">Reorder actions</string>
     <string name="quick_actions_editor__header">Customize action order</string>
     <string name="quick_actions_editor__subheader_sticky_action">Sticky action ({n})</string>
