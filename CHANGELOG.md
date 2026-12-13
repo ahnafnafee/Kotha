@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Rename the keyboard to Kotha (কথা) and give it its own icon: a white ক on a red disc over green. It now lives in its own repository, https://github.com/ahnafnafee/Kotha, and its in-app links, issue forms and docs point there. The package name stays the same, so it installs over SwiftFloris and keeps your words, settings and history. Credits for FlorisBoard and SwiftFloris are in the README and NOTICE.
+- Suggest email addresses in email fields. Typing a name offers it with common domains and domains you've used before, and addresses you've typed in email fields come back as suggestions. They're kept on the phone only, never in a private session, and "Reset all learning" removes them.
+- Hide the clipboard suggestion once you type or pick another suggestion, and keep it when the cursor only sits inside a word.
+- Show the full keyboard when Android's "Show on-screen keyboard" setting is on with a hardware keyboard connected.
+
 ## v1.9.70 (2026-11-19)
 
 - Say when your phone's own switch is what keeps the keyboard quiet. Out of the box the keyboard follows your phone's touch sounds and touch vibration (Touch interactions on a Samsung), not the volume. With those off it made no sound and no vibration even with every option on Sounds & Vibration turned on, and nothing said why. That screen now shows "Play key sounds anyway" or "Vibrate on key presses anyway" while it's happening, and one tap sets the keyboard to play or vibrate regardless.

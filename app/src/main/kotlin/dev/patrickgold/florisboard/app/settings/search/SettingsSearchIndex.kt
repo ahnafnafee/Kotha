@@ -44,7 +44,6 @@ enum class SettingsSearchDestination {
     USER_DICTIONARY_FLORIS,
     LEARNED_ENTRIES,
     SYNC,
-    MCP,
     ADDONS,
     EXTENSIONS,
     GESTURES,
@@ -228,7 +227,6 @@ object SettingsSearchIndex {
         entry("media.stickers", R.string.settings__media__title, R.string.prefs__media__stickers_folder, R.string.prefs__media__stickers_folder__summary_empty, SettingsSearchDestination.MEDIA),
 
         entry("sync", R.string.settings__sync__title, R.string.settings__sync__title, R.string.settings__home__sync_summary, SettingsSearchDestination.SYNC, "pair devices local folder manual export syncthing"),
-        entry("mcp", R.string.settings__mcp__title, R.string.settings__mcp__title, R.string.settings__home__mcp_summary, SettingsSearchDestination.MCP, "daemon bridge tools"),
         entry("addons", R.string.settings__addons__title, R.string.settings__addons__title, R.string.settings__home__addons_summary, SettingsSearchDestination.ADDONS, "apk dictionary packs rejected install"),
         entry("extensions", R.string.ext__home__title, R.string.ext__home__title, R.string.settings__home__extensions_summary, SettingsSearchDestination.EXTENSIONS, "keyboard theme language extension"),
         entry("privacy-posture", R.string.settings__privacy_posture__title, R.string.settings__privacy_posture__title, R.string.settings__privacy_posture__home_summary, SettingsSearchDestination.PRIVACY_POSTURE, "privacy posture simple mode power saving focus mode low distraction no internet clipboard learning addons voice"),
@@ -427,12 +425,6 @@ object SettingsSearchIndex {
         entry("addons.trust-new-certificate", R.string.settings__addons__title, R.string.settings__addons__trust_new_certificate, destination = SettingsSearchDestination.ADDONS),
         entry("addons.trust-changed-certificate", R.string.settings__addons__title, R.string.settings__addons__trust_changed_certificate, destination = SettingsSearchDestination.ADDONS),
         entry("addons.install", R.string.settings__addons__title, R.string.settings__addons__install_title, destination = SettingsSearchDestination.ADDONS),
-
-        // mcp/McpSettingsScreen.kt
-        entry("mcp.bridge-enabled", R.string.settings__mcp__title, R.string.settings__mcp__bridge_enabled, destination = SettingsSearchDestination.MCP),
-        entry("mcp.reset-trust", R.string.settings__mcp__title, R.string.settings__mcp__reset_trust, destination = SettingsSearchDestination.MCP),
-        entry("mcp.rescan-failed", R.string.settings__mcp__title, R.string.settings__mcp__rescan_failed, destination = SettingsSearchDestination.MCP),
-        entry("mcp.daemon-retry", R.string.settings__mcp__title, R.string.settings__mcp__daemon_retry, destination = SettingsSearchDestination.MCP),
 
         // privacy/PrivacyAuditScreen.kt
         entry("privacy-audit.export", R.string.settings__privacy_audit__title, R.string.settings__privacy_audit__export, destination = SettingsSearchDestination.PRIVACY_AUDIT),

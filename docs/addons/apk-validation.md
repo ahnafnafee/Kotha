@@ -1,10 +1,10 @@
-# SwiftFloris Addon APK Validation Contract
+# Kotha Addon APK Validation Contract
 
 **Addon validation contract.** This document defines the universal validation contract every
-SwiftFloris addon APK must pass before it can be enrolled at runtime by the IME's `AddonEnumerator`. It applies to
+Kotha addon APK must pass before it can be enrolled at runtime by the IME's `AddonEnumerator`. It applies to
 every addon type (dictionary-pack, theme-pack, layout-pack, popup-mapping-pack, language-pack) and to any future
 native-bearing addon (whisper.cpp voice runtime, ONNX glide model, LiteRT-LM smart-compose, Bergamot translator,
-librime CJK engine, MCP daemon).
+librime CJK engine).
 
 The contract is intentionally enforceable at addon-release time using only the standard Android SDK (`zipalign`,
 `aapt2`) plus Bash. Addon repos can copy [`scripts/verify-addon-apk.sh`](../../scripts/verify-addon-apk.sh) directly
@@ -12,7 +12,7 @@ into their own local release gate.
 
 ## Why a separate validation contract
 
-SwiftFloris's base APK is already gated locally by the no-network check and the 16 KB native-library alignment guard.
+Kotha's base APK is already gated locally by the no-network check and the 16 KB native-library alignment guard.
 But addons ship as **separate APKs from
 separate repositories**: typically maintained by third parties such as language-pack authors, theme designers, or
 runtime providers (whisper.cpp wrapper, Bergamot wrapper, etc.). When a user installs such an addon, they are
@@ -23,12 +23,12 @@ The validation contract makes the requirements load-bearing on the addon side to
 - **16 KB native-library alignment.** Per Google Play's Nov 1 2025 cutoff for `targetSdk >= 35` apps shipping
   native libraries, every `.so` in an addon APK must be 16 KB ELF-segment aligned (page-size aligned for 16 KiB
   page Android devices). Misaligned native libs crash at load time on 16 KB Android. The base IME's check catches
-  the case where SwiftFloris itself accidentally regresses; the addon-side check catches the case where an addon
-  ships a 4 KB-aligned native lib that crashes only when SwiftFloris tries to load it via
+  the case where Kotha itself accidentally regresses; the addon-side check catches the case where an addon
+  ships a 4 KB-aligned native lib that crashes only when Kotha tries to load it via
   `System.load(/data/app/.../lib/arm64-v8a/libfoo.so)`.
 - **Permission allowlist.** An addon must request only the platform permissions in
   `enrollment.allowedPermissions` in [`trust-capabilities.json`](../../app/src/main/config/trust-capabilities.json),
-  or a SwiftFloris signature permission under the configured prefix. The IME's `AddonEnumerator`, the merged
+  or a Kotha signature permission under the configured prefix. The IME's `AddonEnumerator`, the merged
   manifest gate, and this APK validator all consume that same policy. Network, SMS, Bluetooth, storage, and future
   unknown permissions therefore fail closed before publication.
   The merged base-APK gate also permits only its explicitly listed generated base-manifest permissions and prefixes;
@@ -45,7 +45,7 @@ Every addon APK is required to pass:
 | Check | What | Rationale |
 |---|---|---|
 | Native-lib 16 KB alignment | `zipalign -c -P 16 -v 4 path/to/addon.apk` exits 0 | Crash-on-load avoidance on Android 15+ 16 KiB-page devices |
-| Permission allowlist | `aapt2 dump permissions` contains only the permissions in `enrollment.allowedPermissions` or the configured SwiftFloris signature namespace | Runtime enrolment and release gates must agree |
+| Permission allowlist | `aapt2 dump permissions` contains only the permissions in `enrollment.allowedPermissions` or the configured Kotha signature namespace | Runtime enrolment and release gates must agree |
 | `REGISTER_ADDON` receiver present | `aapt2 dump xmltree` over `AndroidManifest.xml` shows at least one `<receiver>` carrying a `REGISTER_*` intent action from `AddonContract.Action` | Enrolment will silently no-op otherwise |
 | Required meta-data keys | `addon.type`, `addon.version`, `addon.license`, `addon.descriptor` are all present on the receiver | `AddonEnumerator.evaluate` rejection cascade |
 | Bundle size ≤ 64 MiB | `stat` reports `≤ 67_108_864` bytes | `AddonContract.ADDON_MAX_BUNDLE_BYTES` |
@@ -71,7 +71,7 @@ remediate. It produces no output beyond the per-check status, so it composes cle
 
 The script requires Android SDK build-tools `r33+` (for the `zipalign -P 16` flag), `aapt2`, `apksigner`,
 and `unzip`. If the local script is copied into another addon repository, copy the trust-capabilities registry too
-or set `SWIFTFLORIS_TRUST_CAPABILITIES` to the SwiftFloris registry path. A legacy zipalign fallback is accepted
+or set `SWIFTFLORIS_TRUST_CAPABILITIES` to the Kotha registry path. A legacy zipalign fallback is accepted
 only for APKs with no native libraries; native-bearing APKs fail closed when `-P 16` is unavailable.
 
 ## What this contract does not cover
@@ -81,7 +81,7 @@ only for APKs with no native libraries; native-bearing APKs fail closed when `-P
   passes every validation step can still ship a broken `Snygg` stylesheet that crashes at apply time. Functional
   tests are the addon author's responsibility.
 - **License compatibility with the user's deployment.** A dictionary pack may be CC-BY-SA-licensed dataset wrapped
-  in a GPL-3.0 APK; a user installing it onto an F-Droid SwiftFloris build is fine, but a user with a more
+  in a GPL-3.0 APK; a user installing it onto an F-Droid Kotha build is fine, but a user with a more
   restrictive license posture should read `AddonProvenanceReport.datasetLicenseSpdxId` /
   `AddonProvenanceReport.apkLicenseSpdxId` and decide for themselves.
 

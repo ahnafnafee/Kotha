@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * [SettingsSearchIndexIntegrityTest] checks that the index is internally consistent — unique ids,
  * resolvable strings, routable destinations — by iterating the index itself. That can only
  * validate what is already there, so it never noticed that Input Feedback indexed 0 of its 16
- * preferences, Addons 0 of 8, MCP 0 of 9 and Gestures 7 of 28: searching for "vibration strength"
+ * preferences, Addons 0 of 8 and Gestures 7 of 28: searching for "vibration strength"
  * or "utility key action" returned nothing at all. The gap grew with every new preference.
  *
  * This reads the other direction: it enumerates the preference rows the screens declare and

@@ -21,7 +21,7 @@ package dev.patrickgold.florisboard
  *
  * This is intentionally the release/base ID, not [BuildConfig.APPLICATION_ID]:
  * debug, beta, and benchmark variants append suffixes but still interoperate
- * with addon and MCP fixtures that target the stable external contract.
+ * with addon fixtures that target the stable external contract.
  *
  * ROADMAP P1 (2026-06-11) — application-ID migration: SwiftFloris now owns
  * `io.github.sysadmindoc.swiftfloris` (the F-Droid-recommended namespace for
@@ -42,5 +42,4 @@ object AppPackageContract {
     const val ACTION_PREFIX: String = "$BASE_APPLICATION_ID.action."
     const val PERMISSION_PREFIX: String = "$BASE_APPLICATION_ID.permission."
     const val ADDON_METADATA_PREFIX: String = "$BASE_APPLICATION_ID.addon."
-    const val MCP_METADATA_PREFIX: String = "$BASE_APPLICATION_ID.mcp."
 }

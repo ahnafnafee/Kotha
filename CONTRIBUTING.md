@@ -1,16 +1,6 @@
-# Contributing To SwiftFloris
+# Development Notes
 
-Thanks for improving SwiftFloris. This project is an Android keyboard, so small
-changes can affect private user input. Keep changes narrow, testable, and
-consistent with the offline-first architecture.
-
-## Start Here
-
-Read these first:
-
-1. `README.md` for the current product invariants, architecture, and release state.
-2. `ROADMAP.md` for priority and historical context.
-3. `docs/SECURITY.md` and `docs/THREAT_MODEL.md` for privacy and permission rules.
+Kotha is a personal keyboard, so these notes are for working on it, not for an outside contribution process. An Android keyboard sees private input, so keep changes narrow, testable and offline-first.
 
 ## Project Rules
 
@@ -42,20 +32,7 @@ Common commands:
 .\gradlew.bat :app:installDebug
 ```
 
-Linux/macOS shells can use `./gradlew` with the same tasks. For release-level
-verification, run `scripts/release-evidence.ps1`; it composes the local gates,
-lint, release assembly, no-network proof, reproducible-APK check, and public-doc
-integrity checks into `build/release-evidence/<timestamp>/`.
-
-## Picking Work
-
-Prefer the smallest complete slice:
-
-- One roadmap item, one bug, or one coherent refactor per pull request.
-- Start with `ROADMAP.md` and `RESEARCH.md` if no issue is assigned.
-- Do not mix product behavior, dependency bumps, and broad cleanup in one
-  change unless the roadmap explicitly groups them.
-- Leave unrelated dirty files alone.
+Linux/macOS shells can use `./gradlew` with the same tasks.
 
 ## Code Guidelines
 
@@ -137,90 +114,13 @@ If your machine cannot run Gradle, say exactly which command was attempted and
 why it failed. Do not mark a code change fully verified from source inspection
 alone.
 
-## Documentation And Release Notes
-
-Versioned releases use:
-
-- `gradle.properties` version code/name bump.
-- A matching `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
-  file (the tracked release-notes source).
-- Updates to `README.md` and `ROADMAP.md` when user-facing state changes.
-- A local annotated tag for the release commit.
-
-Draft the Fastlane changelog as the short store-facing summary: keep it at or
-below 480 characters for headroom, summarize the verified outcome, and avoid
-test commands, file paths, internal-only IDs, or claims not backed by the
-`README.md` release section.
-
-Docs-only housekeeping commits do not need a version bump unless they are being
-published as a release.
-
 ## Translations
 
-Translations live in `app/src/main/res/values-<android-code>/strings.xml` and
-are managed through Crowdin. This project runs no CI, so the sync is a local
-step a maintainer performs with the Crowdin CLI rather than a workflow:
-
-```bash
-# Credentials come from the environment; crowdin.yml names them.
-export FSEC_CROWDIN_PROJECT_ID=...      # Crowdin project id
-export FSEC_CROWDIN_PERSONAL_TOKEN=...  # Crowdin personal access token
-
-crowdin upload sources      # after editing values/strings.xml
-crowdin download            # pull completed translations back into values-*/
-```
-
-Contributors without Crowdin access can edit a `values-*/strings.xml` directly
-in a pull request; a maintainer reconciles it on the next sync.
-
-**Known gap: fork-added strings have never reached translators.** The
-`FSEC_*` variables above are upstream FlorisBoard's, and nothing in this
-repository consumes `crowdin.yml`, so the ~295 strings SwiftFloris added on top
-of upstream: MCP, sync, snippets, the migration assistant, typing stats,
-per-app profiles, settings search: are translated in **zero** locales. Arabic
-and Hebrew users get a mostly-English RTL settings app. Until a SwiftFloris-owned
-Crowdin project exists, the working path for these strings is a pull request
-editing `values-<code>/strings.xml` by hand.
-
-`python scripts/check-locale-coverage.py --check` keeps the debt visible rather
-than letting it grow quietly: it counts fork-added source strings against
-`FORK_ADDED_SOURCE_CEILING` and fails when a change pushes the total past it.
-Raising that number is fine, but it has to be a deliberate line in the diff.
-
-Every shipped locale must appear in the `languages_mapping` block of
-`crowdin.yml`. A `values-*` directory with no entry there can be edited by hand
-but never round-trips: an upload will not carry it and a download will not
-update it: so `python scripts/check-locale-coverage.py --check` fails when one
-is missing. Add the mapping in the same commit as a new locale directory.
-
-Do not add `maxLength` constraints to `values/strings.xml`; they block
-translators whose language needs more room than English.
-
-## Pull Requests
-
-Every pull request should include:
-
-- What changed.
-- Why it changed.
-- Tests run, with exact commands.
-- Manual QA performed, if applicable.
-- Any remaining risk or maintainer-host verification needed.
-
-Keep PRs reviewable. If the change is growing beyond one logical topic, split
-it.
-
-## AI-Assisted Contributions
-
-AI tools are allowed, but the contributor remains responsible for the result.
-
-- Verify generated code against source, tests, and project invariants.
-- Do not paste private user data, crash dumps with secrets, or proprietary model
-  assets into external services.
-- Do not accept generated code with incompatible licensing.
+Translations live in `app/src/main/res/values-<android-code>/strings.xml`. Edit them directly; there is no translation service. Add every new user-facing string to `values/strings.xml`; other locales fall back to English until translated.
 
 ## Licensing
 
-SwiftFloris is Apache-2.0 in the main app. New code should follow the existing
+Kotha is Apache-2.0 in the main app. New code should follow the existing
 file-header style when adding Kotlin source. New third-party assets or
 dependencies require license review and, when applicable, `NOTICE` / `LICENSES/`
 updates.

@@ -17,12 +17,6 @@
 package dev.patrickgold.florisboard.ime.smartcompose
 
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.florisboard.ime.mcp.McpDispatchRouter
-import dev.patrickgold.florisboard.ime.mcp.McpClient
-import dev.patrickgold.florisboard.ime.mcp.McpClientRegistry
-import dev.patrickgold.florisboard.ime.mcp.DaemonKey
-import dev.patrickgold.florisboard.ime.mcp.DisabledDaemonSet
-import dev.patrickgold.florisboard.ime.mcp.DisabledToolSet
 import dev.patrickgold.florisboard.ime.translate.TranslationRouter
 import dev.patrickgold.florisboard.ime.translate.InlineTranslator
 import dev.patrickgold.florisboard.ime.translate.InlineTranslatorRegistry
@@ -33,20 +27,19 @@ import dev.patrickgold.florisboard.ime.translate.TranslationResult
  * ROADMAP §10.5 N7.7 — unified opt-in addon hub.
  *
  * Single-shot façade for the NlpManager + smartbar UI to call into.
- * Owns the three Routers (smart-compose, translation, MCP) and
+ * Owns the two Routers (smart-compose and translation) and
  * threads every invocation through [AddonInvocationAudit].
  *
  * The hub is intentionally **stateless across surfaces** — each
  * Router owns its own cache / breaker; the hub just dispatches.
  * That keeps the wire-up shallow: production code constructs one
- * hub per IME session, the NlpManager calls into it from three
- * places (ghost-text overlay, translate quick-action, MCP-driven
- * quick-action), and Settings → Privacy reads the audit log to
- * render the invocation list.
+ * hub per IME session, the NlpManager calls into it from two
+ * places (ghost-text overlay and translate quick-action), and
+ * Settings → Privacy reads the audit log to render the invocation list.
  *
  * Audit ties together with the routers' structured responses:
  *
- *  - `Response.Completed` / `Response.Translated` / `Result.Suggestion`
+ *  - `Response.Translated` / `Result.Suggestion`
  *    → `Outcome.ACCEPTED` (no reason recorded).
  *  - `Response.Suppressed(reason)` → `Outcome.SUPPRESSED(reason)`.
  *  - `Response.Failed` / `Result.NoSuggestion` (after the router
@@ -56,7 +49,6 @@ import dev.patrickgold.florisboard.ime.translate.TranslationResult
 class NlpAddonHub(
     private val smartCompose: SmartComposeRouter,
     private val translate: TranslationRouter,
-    private val mcp: McpDispatchRouter,
     private val isSmartComposeConsentGranted: () -> Boolean,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
@@ -86,12 +78,6 @@ class NlpAddonHub(
     fun translate(request: TranslationRouter.Request): TranslationRouter.Response {
         val response = translate.translate(request)
         recordTranslation(response)
-        return response
-    }
-
-    fun callMcpTool(request: McpDispatchRouter.Request): McpDispatchRouter.Response {
-        val response = mcp.dispatch(request)
-        recordMcp(response)
         return response
     }
 
@@ -147,29 +133,6 @@ class NlpAddonHub(
         }
     }
 
-    private fun recordMcp(response: McpDispatchRouter.Response) {
-        val now = clock()
-        when (response) {
-            is McpDispatchRouter.Response.Completed -> AddonInvocationAudit.record(
-                surface = AddonInvocationAudit.Surface.MCP,
-                outcome = AddonInvocationAudit.Outcome.ACCEPTED,
-                timestampMillis = now,
-            )
-            is McpDispatchRouter.Response.Failed -> AddonInvocationAudit.record(
-                surface = AddonInvocationAudit.Surface.MCP,
-                outcome = AddonInvocationAudit.Outcome.FAILED,
-                reason = response.callResponse.errorCode.name,
-                timestampMillis = now,
-            )
-            is McpDispatchRouter.Response.Suppressed -> AddonInvocationAudit.record(
-                surface = AddonInvocationAudit.Surface.MCP,
-                outcome = AddonInvocationAudit.Outcome.SUPPRESSED,
-                reason = response.reason,
-                timestampMillis = now,
-            )
-        }
-    }
-
     companion object {
         /**
          * Build the single production hub used by the NLP worker and quick
@@ -215,19 +178,6 @@ class NlpAddonHub(
                 override val installedPairs: Set<LanguagePairDescriptor>
                     get() = active.installedPairs
             }
-            val mcpClient = object : McpClient {
-                private val active: McpClient
-                    get() = McpClientRegistry.active()
-
-                override fun callTool(
-                    daemonKey: DaemonKey,
-                    toolName: String,
-                    parameterJson: String,
-                    timeoutMillis: Long,
-                ) = active.callTool(daemonKey, toolName, parameterJson, timeoutMillis)
-
-                override fun nextCorrelationId(): String = active.nextCorrelationId()
-            }
             val smartComposeConsent = {
                 prefs.privacy.smartComposeConsent.get().allowsInvocation()
             }
@@ -241,26 +191,6 @@ class NlpAddonHub(
                     packManager = TranslationRouter.PackManagerView.from(),
                     isConsentGranted = {
                         prefs.privacy.translationConsent.get().allowsInvocation()
-                    },
-                ),
-                mcp = McpDispatchRouter(
-                    client = mcpClient,
-                    registryView = McpDispatchRouter.RegistryView.from(),
-                    isDaemonDisabled = { daemon ->
-                        DisabledDaemonSet.contains(
-                            prefs.mcp.disabledDaemonPackages.get(),
-                            daemon.packageName,
-                        )
-                    },
-                    isToolDisabled = { daemon, tool ->
-                        DisabledToolSet.contains(
-                            prefs.mcp.disabledTools.get(),
-                            daemon.packageName,
-                            tool,
-                        )
-                    },
-                    isConsentGranted = {
-                        prefs.privacy.mcpConsent.get().allowsInvocation()
                     },
                 ),
                 isSmartComposeConsentGranted = smartComposeConsent,

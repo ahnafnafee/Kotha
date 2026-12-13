@@ -44,7 +44,6 @@ import dev.patrickgold.florisboard.app.settings.about.ThirdPartyLicensesScreen
 import dev.patrickgold.florisboard.app.settings.advanced.BackupScreen
 import dev.patrickgold.florisboard.app.settings.advanced.RestoreScreen
 import dev.patrickgold.florisboard.app.settings.keyboard.CustomLayoutEditorPreviewSurface
-import dev.patrickgold.florisboard.app.settings.mcp.McpSettingsScreen
 import dev.patrickgold.florisboard.app.settings.privacy.PrivacyAuditScreen
 import dev.patrickgold.florisboard.app.settings.search.SettingsSearchScreen
 import dev.patrickgold.florisboard.app.settings.sync.SyncSettingsScreen
@@ -53,14 +52,6 @@ import dev.patrickgold.florisboard.app.settings.typing.TypingStatsScreen
 import dev.patrickgold.florisboard.app.settings.voice.VoiceInputScreen
 import dev.patrickgold.florisboard.app.setup.SetupScreen
 import dev.patrickgold.florisboard.ime.smartcompose.AddonInvocationAudit
-import dev.patrickgold.florisboard.ime.mcp.DaemonEntry
-import dev.patrickgold.florisboard.ime.mcp.DaemonKey
-import dev.patrickgold.florisboard.ime.mcp.McpBindingPolicy
-import dev.patrickgold.florisboard.ime.mcp.McpBridgeContract
-import dev.patrickgold.florisboard.ime.mcp.McpConnectionStateStore
-import dev.patrickgold.florisboard.ime.mcp.McpDaemonConnectionState
-import dev.patrickgold.florisboard.ime.mcp.McpDaemonRegistry
-import dev.patrickgold.florisboard.ime.mcp.McpToolDescriptor
 import dev.patrickgold.florisboard.ime.smartcompose.AddonConsentState
 import dev.patrickgold.jetpref.datastore.ui.ProvideDefaultDialogPrefStrings
 import io.kotest.matchers.shouldBe
@@ -100,15 +91,11 @@ class RoborazziPendingSettingsScreensCaptureTest {
     @Before
     fun setUp() {
         waitForPreferenceStore()
-        setMcpConsent(AddonConsentState.NEEDS_PROMPT)
     }
 
     @After
     fun tearDown() {
-        McpDaemonRegistry.setActive(emptyMap())
-        McpConnectionStateStore.reset()
         AddonInvocationAudit.clear()
-        setMcpConsent(AddonConsentState.NEEDS_PROMPT)
     }
 
     @Test
@@ -137,36 +124,6 @@ class RoborazziPendingSettingsScreensCaptureTest {
         captureSettingsScreen("settings_search_screen.png") {
             SettingsSearchScreen()
         }
-    }
-
-    @Test
-    fun mcpSettingsScreen() {
-        seedMcpDaemons()
-        captureSettingsScreen("mcp_settings_screen.png") {
-            McpSettingsScreen()
-        }
-    }
-
-    /**
-     * The screen offers discovery review, trust actions and per-daemon toggles while no daemon can
-     * be bound at all, so a user who enables one reasonably believes something turned on. The
-     * notice is what corrects that, and it is rendered from [McpBindingPolicy] — the same flag
-     * `FlorisImeService` reads to decide whether to start the lifecycle — so the screen cannot
-     * keep claiming a live bridge after the service has parked it.
-     */
-    @Test
-    fun mcpSettingsScreenSaysWhenNoDaemonCanBeBound() {
-        seedMcpDaemons()
-        val parkedTitle = composeRule.activity.getString(R.string.settings__mcp__status_parked)
-        composeRule.setContent {
-            SettingsScreenshotFrame(theme = AppTheme.LIGHT) {
-                McpSettingsScreen()
-            }
-        }
-        composeRule.waitForIdle()
-
-        val shown = composeRule.onAllNodes(hasText(parkedTitle)).fetchSemanticsNodes().isNotEmpty()
-        shown shouldBe McpBindingPolicy.showsParkedNotice()
     }
 
     @Test
@@ -273,7 +230,7 @@ class RoborazziPendingSettingsScreensCaptureTest {
     private fun seedPrivacyAudit() {
         AddonInvocationAudit.clear()
         AddonInvocationAudit.record(
-            surface = AddonInvocationAudit.Surface.MCP,
+            surface = AddonInvocationAudit.Surface.TRANSLATION,
             outcome = AddonInvocationAudit.Outcome.ACCEPTED,
             subject = "dev.swiftfloris.mcp.calendar::calendar.next_event",
             timestampMillis = 1_720_000_000_000L,
@@ -307,58 +264,6 @@ class RoborazziPendingSettingsScreensCaptureTest {
             composeRule.onAllNodes(hasText(loadingText))
                 .fetchSemanticsNodes()
                 .isEmpty()
-        }
-    }
-
-    private fun seedMcpDaemons() {
-        setMcpConsent(AddonConsentState.GRANTED)
-        val calendarKey = DaemonKey(
-            packageName = "dev.swiftfloris.mcp.calendar",
-            daemonClassName = ".CalendarDaemonService",
-        )
-        val notesKey = DaemonKey(
-            packageName = "dev.swiftfloris.mcp.notes",
-            daemonClassName = ".NotesDaemonService",
-        )
-        McpDaemonRegistry.setActive(
-            mapOf(
-                calendarKey to DaemonEntry(
-                    key = calendarKey,
-                    protocolVersion = McpBridgeContract.SUPPORTED_PROTOCOL_VERSION,
-                    tools = listOf(
-                        McpToolDescriptor(
-                            name = "calendar.next_event",
-                            description = "Insert the next local calendar event.",
-                            parameterSchemaJson = "{}",
-                        ),
-                        McpToolDescriptor(
-                            name = "calendar.create_task",
-                            description = "Create a local task from selected text.",
-                            parameterSchemaJson = "{}",
-                        ),
-                    ),
-                ),
-                notesKey to DaemonEntry(
-                    key = notesKey,
-                    protocolVersion = McpBridgeContract.SUPPORTED_PROTOCOL_VERSION,
-                    tools = listOf(
-                        McpToolDescriptor(
-                            name = "notes.append",
-                            description = "Append text to an on-device notes app.",
-                            parameterSchemaJson = "{}",
-                        ),
-                    ),
-                ),
-            ),
-        )
-        McpConnectionStateStore.update(calendarKey, McpDaemonConnectionState.Connected)
-        McpConnectionStateStore.update(notesKey, McpDaemonConnectionState.Connected)
-    }
-
-    private fun setMcpConsent(consent: AddonConsentState) {
-        val prefs by FlorisPreferenceStore
-        runBlocking {
-            prefs.privacy.mcpConsent.set(consent)
         }
     }
 

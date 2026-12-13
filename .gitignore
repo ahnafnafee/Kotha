@@ -57,7 +57,6 @@ captures/
 
 # Keystore files
 *.jks
-crowdin.properties
 
 # C++
 .cxx/

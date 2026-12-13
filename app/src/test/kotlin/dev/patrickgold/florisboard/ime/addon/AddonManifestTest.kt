@@ -222,7 +222,6 @@ class AddonManifestTest : FunSpec({
         AddonEnumerator.firstDisallowedPermission(
             requestedPermissions = arrayOf(
                 "io.github.sysadmindoc.swiftfloris.permission.REGISTER_ADDON",
-                "io.github.sysadmindoc.swiftfloris.permission.BIND_MCP",
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.VIBRATE",
             ),

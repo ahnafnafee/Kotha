@@ -83,7 +83,6 @@ import dev.patrickgold.florisboard.app.settings.localization.SelectLocaleScreen
 import dev.patrickgold.florisboard.app.settings.localization.SubtypeEditorScreen
 import dev.patrickgold.florisboard.app.settings.media.MediaScreen
 import dev.patrickgold.florisboard.app.settings.smartbar.SmartbarScreen
-import dev.patrickgold.florisboard.app.settings.mcp.McpSettingsScreen
 import dev.patrickgold.florisboard.app.settings.search.SettingsSearchScreen
 import dev.patrickgold.florisboard.app.settings.sync.SyncSettingsScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreen
@@ -193,10 +192,6 @@ object Routes {
         @Serializable
         @Deeplink("settings/sync")
         object Sync
-
-        @Serializable
-        @Deeplink("settings/mcp")
-        object Mcp
 
         @Serializable
         @Deeplink("settings/addons")
@@ -386,7 +381,6 @@ object Routes {
 
             composableWithDeepLink(Settings.Dictionary::class) { DictionaryScreen() }
             composableWithDeepLink(Settings.Sync::class) { SyncSettingsScreen() }
-            composableWithDeepLink(Settings.Mcp::class) { McpSettingsScreen() }
             composableWithDeepLink(Settings.Addons::class) { AddonsSettingsScreen() }
             composableWithDeepLink(Settings.UserDictionary::class) { navBackStack ->
                 val payload = navBackStack.toRoute<Settings.UserDictionary>()

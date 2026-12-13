@@ -66,7 +66,7 @@ class AddonAuditExportTest : FunSpec({
             records = listOf(
                 record(
                     sequence = 42L,
-                    surface = AddonInvocationAudit.Surface.MCP,
+                    surface = AddonInvocationAudit.Surface.TRANSLATION,
                     outcome = AddonInvocationAudit.Outcome.SUPPRESSED,
                     reason = "tool calendar.next on daemon com.example.mcp disabled by user",
                     subject = "com.example.mcp::calendar.next",
@@ -78,7 +78,7 @@ class AddonAuditExportTest : FunSpec({
 
         entry["sequence"]?.jsonPrimitive?.content shouldBe "42"
         entry["timestampIso"]?.jsonPrimitive?.content shouldBe "2026-05-16T16:00:00.000Z"
-        entry["surface"]?.jsonPrimitive?.content shouldBe "MCP"
+        entry["surface"]?.jsonPrimitive?.content shouldBe "TRANSLATION"
         entry["outcome"]?.jsonPrimitive?.content shouldBe "SUPPRESSED"
         entry["reason"]?.jsonPrimitive?.content shouldBe
             "tool calendar.next on daemon com.example.mcp disabled by user"
@@ -129,7 +129,7 @@ class AddonAuditExportTest : FunSpec({
         val records = listOf(
             record(
                 sequence = 1L,
-                surface = AddonInvocationAudit.Surface.MCP,
+                surface = AddonInvocationAudit.Surface.TRANSLATION,
                 outcome = AddonInvocationAudit.Outcome.FAILED,
                 reason = "TIMEOUT",
                 subject = "com.example.mcp::weather.now",
@@ -149,7 +149,7 @@ class AddonAuditExportTest : FunSpec({
 
         val parsed = Json.parseToJsonElement(serialized) as JsonObject
         parsed["records"]!!.jsonArray.size shouldBe 2
-        parsed["records"]!!.jsonArray[0].jsonObject["surface"]?.jsonPrimitive?.content shouldBe "MCP"
+        parsed["records"]!!.jsonArray[0].jsonObject["surface"]?.jsonPrimitive?.content shouldBe "TRANSLATION"
     }
 
     test("toJsonString never carries reason text for ACCEPTED outcomes (the model enforces this upstream)") {
@@ -175,13 +175,13 @@ class AddonAuditExportTest : FunSpec({
             "Audit log is empty."
         AddonAuditExport.summaryLine(
             records = listOf(
-                record(1L, AddonInvocationAudit.Surface.MCP, AddonInvocationAudit.Outcome.ACCEPTED),
+                record(1L, AddonInvocationAudit.Surface.TRANSLATION, AddonInvocationAudit.Outcome.ACCEPTED),
             ),
             totalCount = 1L,
         ) shouldBe "1 record(s) in the audit log."
         AddonAuditExport.summaryLine(
             records = List(64) {
-                record(it.toLong(), AddonInvocationAudit.Surface.MCP, AddonInvocationAudit.Outcome.ACCEPTED)
+                record(it.toLong(), AddonInvocationAudit.Surface.TRANSLATION, AddonInvocationAudit.Outcome.ACCEPTED)
             },
             totalCount = 320L,
         ) shouldBe "64 record(s) in the audit log; 256 earlier record(s) have rolled off the ring."

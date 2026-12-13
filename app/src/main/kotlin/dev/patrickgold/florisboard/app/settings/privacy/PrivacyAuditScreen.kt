@@ -84,11 +84,11 @@ private val PrivacyAuditExportPayloadSaver = Saver<PrivacyAuditExportPayload?, A
 /**
  * Privacy audit feature contract F7 — Settings → Privacy → "Local audit log".
  *
- * Surfaces the existing [AddonInvocationAudit] ring (smart-compose / translation /
- * MCP cross-process calls SwiftFloris made on the user's behalf). This is a
+ * Surfaces the existing [AddonInvocationAudit] ring (smart-compose and translation
+ * cross-process calls Kotha made on the user's behalf). This is a
  * **display-only** trust surface: it reads the in-memory ring, never collects
  * anything new, and every record is PII-safe by construction (categorical
- * subjects only — package name / language-pair / daemon::tool, never typed text).
+ * subjects only — package name / language-pair, never typed text).
  * "Copy log as JSON" exports the bundle to the clipboard (on-device; the user
  * decides where it goes); "Clear log" drops the ring.
  */

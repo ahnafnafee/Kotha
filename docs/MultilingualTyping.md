@@ -1,4 +1,4 @@
-# English, Banglish and Bangla in SwiftFloris
+# English, Banglish and Bangla in Kotha
 
 [Prediction models](PredictionModels.md) · [Keyboard controls](KeyboardExperience.md) · [Backup and recovery](LearningBackup.md)
 
@@ -13,7 +13,7 @@ Start with a Latin keyboard such as English (US). Open **Settings → Typing** a
 | Bangla Phonetic | `ami` followed by Space | Convert phonetic spelling to Bengali script, such as আমি. |
 | Mixed | `ami university te jacchi` | Convert recognized Banglish and keep English words, such as আমি university তে যাচ্ছি. |
 
-To switch while typing, tap **…** on the SwiftFloris toolbar or hold the globe. Choose a mode at the top of the menu to return to the keyboard. A short globe tap switches languages when you have several keyboards configured. With one keyboard, it opens the mode menu.
+To switch while typing, tap **…** on the Kotha toolbar or hold the globe. Choose a mode at the top of the menu to return to the keyboard. A short globe tap switches languages when you have several keyboards configured. With one keyboard, it opens the mode menu.
 
 For next-word suggestions, enable **Predict the next word** in **Settings → Typing**. The separate **English prediction engine** setting controls the English model. You can use Banglish and Bangla Phonetic without installing Gemma.
 
@@ -34,17 +34,17 @@ Layouts determine which characters the keys produce. To type `ami` on a Latin ke
 ## Use Gemma or Hypa for English next words
 
 1. Open **Settings → Typing** and choose **Download Gemma model** or **Download Hypa SmolLM 135M**. Allow enough space for the download and a private copy.
-2. Return to **Typing → Import GGUF model** and choose the downloaded file in the Android picker. SwiftFloris verifies its size and SHA-256 digest, then checks that the native engine can open it.
+2. Return to **Typing → Import GGUF model** and choose the downloaded file in the Android picker. Kotha verifies its size and SHA-256 digest, then checks that the native engine can open it.
 3. A successful import selects the new model and replaces any previous GGUF in the single model slot. Use **English prediction engine** to switch back to ONNX without deleting the model.
 4. **Remove GGUF model** asks for confirmation, returns to ONNX and deletes the app's copy. Delete the original browser download separately if you no longer need it.
 
-The [Gemma 3 270M Q8_0 file](https://huggingface.co/ggml-org/gemma-3-270m-GGUF/resolve/360e988e4c99209d62d171ca1a46aceb4b224791/gemma-3-270m-Q8_0.gguf?download=true) is 291,543,744 bytes with SHA-256 `e00cf79514204dfe2f4d6943f277ffea7fd8a4c8e955b4b7a869cfc157694881`. The smaller [Hypa SmolLM 135M Instruct Q4_K_M file](https://huggingface.co/hypaai/Hypa-SmolLM-135M-Instruct-GGUF/resolve/f8af29440c388ac08d3377db1b428e1a11a62872/smollm-135m-instruct.Q4_K_M.gguf?download=true) is 105,454,208 bytes with SHA-256 `2f47d814472b9dd3d8e671d17f8e5e3190e94307d850245685fc551f5a7c21c6`. Only these two files are accepted. If you restore SwiftFloris on a different phone, import it again. The private copy lives in `noBackupFilesDir/prediction/gemma.gguf`.
+The [Gemma 3 270M Q8_0 file](https://huggingface.co/ggml-org/gemma-3-270m-GGUF/resolve/360e988e4c99209d62d171ca1a46aceb4b224791/gemma-3-270m-Q8_0.gguf?download=true) is 291,543,744 bytes with SHA-256 `e00cf79514204dfe2f4d6943f277ffea7fd8a4c8e955b4b7a869cfc157694881`. The smaller [Hypa SmolLM 135M Instruct Q4_K_M file](https://huggingface.co/hypaai/Hypa-SmolLM-135M-Instruct-GGUF/resolve/f8af29440c388ac08d3377db1b428e1a11a62872/smollm-135m-instruct.Q4_K_M.gguf?download=true) is 105,454,208 bytes with SHA-256 `2f47d814472b9dd3d8e671d17f8e5e3190e94307d850245685fc551f5a7c21c6`. Only these two files are accepted. If you restore Kotha on a different phone, import it again. The private copy lives in `noBackupFilesDir/prediction/gemma.gguf`.
 
 ## How a prediction reaches the Smartbar
 
 ```mermaid
 flowchart TD
-    K["SwiftFloris text input"] --> G{"Eligible text and suggestions enabled?"}
+    K["Kotha text input"] --> G{"Eligible text and suggestions enabled?"}
     G -->|No| S["Skip multilingual inference"]
     G -->|Yes| M{"Typing mode"}
     M -->|English| E{"English engine"}
@@ -67,7 +67,7 @@ flowchart TD
     T --> A["Smartbar"]
 ```
 
-SwiftFloris considers up to eight preceding words in the current sentence. In Mixed mode, a Bengali word or recognized Banglish spelling among the last three words selects the bilingual route. Otherwise the keyboard uses the English route. Mixed detection works word by word and can miss unfamiliar spellings. The default ONNX route targets English (US). GGUF prediction also works with other English subtypes.
+Kotha considers up to eight preceding words in the current sentence. In Mixed mode, a Bengali word or recognized Banglish spelling among the last three words selects the bilingual route. Otherwise the keyboard uses the English route. Mixed detection works word by word and can miss unfamiliar spellings. The default ONNX route targets English (US). GGUF prediction also works with other English subtypes.
 
 | Route | What the engine returns | If a result is missing or late |
 | --- | --- | --- |
@@ -77,15 +77,15 @@ SwiftFloris considers up to eight preceding words in the current sentence. In Mi
 
 The budgets cover only the wait for each engine. Total latency also depends on fallback and ranking. A native call can finish after cancellation, but its result cannot replace a newer prediction. The optional [Pixel context scorer](PredictionModels.md#optional-pixel-context-scorer) can adjust the right slot on the English route for English (US). Both GGUF models and WMLM run on the CPU.
 
-When the bilingual engine misses its deadline, `BanglishEngine.quick` checks the preloaded `bn_rom.sfngrams` index for the last one or two words. The pinned data produces 16,397 contexts in 448,883 bytes. This lookup works without native inference. If the index has yet to load or supplies no usable candidates, SwiftFloris tries ONNX.
+When the bilingual engine misses its deadline, `BanglishEngine.quick` checks the preloaded `bn_rom.sfngrams` index for the last one or two words. The pinned data produces 16,397 contexts in 448,883 bytes. This lookup works without native inference. If the index has yet to load or supplies no usable candidates, Kotha tries ONNX.
 
 The [bilingual ranking code](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/wm/BanglishPriors.kt) starts with weights of 0.55 for the neural estimate, 0.20 for word pairs and 0.25 for triples. It discounts sparse counts, repeated words and most single letters. These weights control the initial ranking. They do not measure prediction accuracy. The [forecast filter](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/wm/MultilingualPredictions.kt) then groups recognized spelling variants such as `kaj` and `kaaj`, keeping the higher score.
 
-SwiftFloris combines this forecast with your personal word pairs and triples. Choosing a suggestion can change future rankings through the local learning stores while the neural weights stay fixed.
+Kotha combines this forecast with your personal word pairs and triples. Choosing a suggestion can change future rankings through the local learning stores while the neural weights stay fixed.
 
 ## Build the optional engines on Windows
 
-Run the commands below in PowerShell at the SwiftFloris root. Start with Git, the [Android build toolchain](REPRODUCIBLE_BUILDS.md), Python 3.10 or later on your PATH, rustup and Cargo. The optional scripts use Android NDK 28.2.13676358 and SDK CMake 3.22.1 with Ninja independently of the standard Gradle build. If your Android SDK lives elsewhere, adjust the two paths. The first build needs a network connection to fetch the pinned sources and model.
+Run the commands below in PowerShell at the Kotha root. Start with Git, the [Android build toolchain](REPRODUCIBLE_BUILDS.md), Python 3.10 or later on your PATH, rustup and Cargo. The optional scripts use Android NDK 28.2.13676358 and SDK CMake 3.22.1 with Ninja independently of the standard Gradle build. If your Android SDK lives elsewhere, adjust the two paths. The first build needs a network connection to fetch the pinned sources and model.
 
 The WMLM script uses `git archive` to extract the model reader, vocabulary, sorting, dot product and test helpers from a pinned [WM Keyboard revision](https://github.com/wasi-master/wmkeyboard/tree/024e6d7693f5d2c4ce6e51360a04264923c9a786). It runs host Rust tests before compiling the Android libraries. If you already have a local repository containing this commit, skip the clone and pass that repository's path to `-Source` below. No WM app installation is needed.
 

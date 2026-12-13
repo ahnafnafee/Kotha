@@ -166,8 +166,9 @@ sealed class QuickAction {
      * intent so the user can still type the task title in the
      * destination app.
      *
-     * Sensitive-field guard: same predicate the smart-compose /
-     * translation / MCP surfaces use. A password / no-personalised-
+     * Sensitive-field guard: same predicate the 
+
+     * translation surfaces use. A password / no-personalised-
      * learning field never has its contents handed off to another
      * app, even on an explicit tap — the user can always copy the
      * non-sensitive part separately.

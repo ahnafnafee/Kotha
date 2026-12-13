@@ -21,7 +21,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
 class CrashReportFormatterTest : FunSpec({
-    test("generated crash report uses SwiftFloris identity and redaction fields") {
+    test("generated crash report uses Kotha identity and redaction fields") {
         val report = CrashReportFormatter.formatReport(
             environment = CrashReportEnvironment(
                 versionNameMarkdown = "[1.9.54](https://example.invalid/release)",
@@ -37,7 +37,7 @@ class CrashReportFormatterTest : FunSpec({
             stacktraces = listOf(CrashUtility.Stacktrace("trace-1.stacktrace", "boom")),
         )
 
-        report shouldContain "- SwiftFloris [1.9.54](https://example.invalid/release) (2103)"
+        report shouldContain "- Kotha [1.9.54](https://example.invalid/release) (2103)"
         report shouldContain "- Package: io.github.sysadmindoc.swiftfloris.debug"
         report shouldContain "- Build type: debug"
         report shouldContain "- Build commit: abc123"

@@ -44,10 +44,10 @@ import java.util.TimeZone
  * - `timestampMillis` — UTC milliseconds since epoch from `System.currentTimeMillis()`.
  * - `timestampIso` — derived from [timestampMillis], `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`, UTC. Convenience field so
  *   the bundle is human-readable without running it through a parser.
- * - `surface` — `SMART_COMPOSE` / `TRANSLATION` / `MCP`.
+ * - `surface` — `SMART_COMPOSE` / `TRANSLATION`.
  * - `outcome` — `ACCEPTED` / `SUPPRESSED` / `FAILED`.
  * - `reason` — the router-emitted categorical reason for SUPPRESSED / FAILED records.
- * - `subject` — the per-surface categorical identifier (editor package / language pair / `daemon::tool`).
+ * - `subject` — the per-surface categorical identifier (editor package / language pair).
  *
  * ## What is **not** exported
  *
@@ -69,9 +69,8 @@ import java.util.TimeZone
  *   "totalCount": 137,
  *   "recordCount": 64,
  *   "records": [
- *     { "sequence": 74, "timestampMillis": 1747401600000, "timestampIso": "...", "surface": "MCP",
- *       "outcome": "SUPPRESSED", "reason": "tool calendar.next on daemon com.example.mcp disabled by user",
- *       "subject": "com.example.mcp::calendar.next" },
+ *     { "sequence": 74, "timestampMillis": 1747401600000, "timestampIso": "...", "surface": "TRANSLATION",
+ *       "outcome": "SUPPRESSED", "reason": "no installed pair", "subject": "en->de" },
  *     ...
  *   ]
  * }

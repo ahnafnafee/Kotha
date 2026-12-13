@@ -104,7 +104,7 @@ fun ExportDebugLogScreen() = FlorisScreen {
                     val log = formattedDebugLog ?: return@ButtonBarTextButton
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "SwiftFloris debug log")
+                        putExtra(Intent.EXTRA_SUBJECT, "Kotha debug log")
                         putExtra(
                             Intent.EXTRA_TEXT,
                             "${CrashReportFormatter.REDACTION_REMINDER}\n\n${log.joinToString("\n")}",

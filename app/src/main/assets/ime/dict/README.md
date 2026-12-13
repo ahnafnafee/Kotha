@@ -1,6 +1,6 @@
 # Latin Gesture Dictionaries
 
-SwiftFloris uses this directory for bundled Latin word-frequency dictionaries consumed by gesture typing and basic
+Kotha uses this directory for bundled Latin word-frequency dictionaries consumed by gesture typing and basic
 suggestions.
 
 ## Asset formats
@@ -22,7 +22,7 @@ suggestions.
   A word counts as vetted when SCOWL up to size 70 lists it in any spelling, or when `utils/english_modern_terms.txt`
   or `utils/english_chat_terms.txt` has it. `utils/build_english_unvetted_words.py` regenerates it from `data.json`,
   `en_supplemental.json` and SCOWL's `final/` directory; rerun it after either dictionary changes.
-- `{language}.fldic` files are FlorisBoard NLP v0~draft1 dictionaries. SwiftFloris reads only their `[words]` section
+- `{language}.fldic` files are FlorisBoard NLP v0~draft1 dictionaries. Kotha reads only their `[words]` section
   and normalizes the absolute word scores into the existing 0..255 frequency range.
 
 ## Imported assets
@@ -40,7 +40,7 @@ Upstream metadata describes these dictionaries as Apache-2.0 FlorisBoard diction
 Wiktextract and Google Ngram data.
 
 `pt.fldic` was generated from `diplomaticvegetation/portuguese` `words-top.txt` on Hugging Face, which is published
-under CC0-1.0. The source file is a frequency-ranked Portuguese word list with counts and source URLs; SwiftFloris
+under CC0-1.0. The source file is a frequency-ranked Portuguese word list with counts and source URLs; Kotha
 imports only normalized words and counts.
 
 Source: https://huggingface.co/datasets/diplomaticvegetation/portuguese/blob/main/words-top.txt

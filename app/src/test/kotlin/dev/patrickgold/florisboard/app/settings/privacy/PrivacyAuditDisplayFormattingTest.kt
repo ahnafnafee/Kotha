@@ -33,8 +33,6 @@ class PrivacyAuditDisplayFormattingTest : FunSpec({
             R.string.settings__privacy_audit__surface_smart_compose
         PrivacyAuditDisplay.surfaceLabelRes(AddonInvocationAudit.Surface.TRANSLATION) shouldBe
             R.string.settings__privacy_audit__surface_translation
-        PrivacyAuditDisplay.surfaceLabelRes(AddonInvocationAudit.Surface.MCP) shouldBe
-            R.string.settings__privacy_audit__surface_mcp
         PrivacyAuditDisplay.outcomeLabelRes(AddonInvocationAudit.Outcome.ACCEPTED) shouldBe
             R.string.settings__privacy_audit__outcome_accepted
         PrivacyAuditDisplay.outcomeLabelRes(AddonInvocationAudit.Outcome.SUPPRESSED) shouldBe
@@ -48,7 +46,7 @@ class PrivacyAuditDisplayFormattingTest : FunSpec({
             AddonInvocationAudit.Record(
                 sequence = it.toLong(),
                 timestampMillis = 1_778_947_200_000L,
-                surface = AddonInvocationAudit.Surface.MCP,
+                surface = AddonInvocationAudit.Surface.TRANSLATION,
                 outcome = AddonInvocationAudit.Outcome.ACCEPTED,
             )
         }

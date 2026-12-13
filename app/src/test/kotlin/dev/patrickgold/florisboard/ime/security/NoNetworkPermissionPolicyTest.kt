@@ -81,7 +81,6 @@ class NoNetworkPermissionPolicyTest : FunSpec({
         for (
             permission in listOf(
                 "io.github.sysadmindoc.swiftfloris.permission.REGISTER_ADDON",
-                "io.github.sysadmindoc.swiftfloris.permission.BIND_MCP",
             )
         ) {
             withClue(permission) {

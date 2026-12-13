@@ -44,7 +44,6 @@ internal object PrivacyAuditDisplay {
     fun surfaceLabelRes(surface: AddonInvocationAudit.Surface): Int = when (surface) {
         AddonInvocationAudit.Surface.SMART_COMPOSE -> R.string.settings__privacy_audit__surface_smart_compose
         AddonInvocationAudit.Surface.TRANSLATION -> R.string.settings__privacy_audit__surface_translation
-        AddonInvocationAudit.Surface.MCP -> R.string.settings__privacy_audit__surface_mcp
     }
 
     @StringRes

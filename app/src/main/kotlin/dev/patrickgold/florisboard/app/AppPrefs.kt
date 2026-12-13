@@ -28,7 +28,6 @@ import dev.patrickgold.florisboard.app.prefs.InputFeedbackPrefs
 import dev.patrickgold.florisboard.app.prefs.InternalPrefs
 import dev.patrickgold.florisboard.app.prefs.KeyboardPrefs
 import dev.patrickgold.florisboard.app.prefs.LocalizationPrefs
-import dev.patrickgold.florisboard.app.prefs.McpPrefs
 import dev.patrickgold.florisboard.app.prefs.OtherPrefs
 import dev.patrickgold.florisboard.app.prefs.PhysicalKeyboardPrefs
 import dev.patrickgold.florisboard.app.prefs.PrivacyPrefs
@@ -84,8 +83,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
     inner class Internal : InternalPrefs()
     val sync = Sync()
     inner class Sync : SyncPrefs()
-    val mcp = Mcp()
-    inner class Mcp : McpPrefs()
     val addon = Addon()
     inner class Addon : AddonPrefs()
     val keyboard = Keyboard()

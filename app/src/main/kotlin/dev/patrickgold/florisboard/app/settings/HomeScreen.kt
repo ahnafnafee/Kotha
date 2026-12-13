@@ -312,9 +312,6 @@ private fun settingsHomeEntries(): List<SettingsHomeEntry> {
                 SettingsHomeLink(stringRes(R.string.settings__addons__title)) {
                     navController.navigate(Routes.Settings.Addons)
                 },
-                SettingsHomeLink(stringRes(R.string.settings__mcp__title)) {
-                    navController.navigate(Routes.Settings.Mcp)
-                },
                 SettingsHomeLink(stringRes(R.string.physical_keyboard__title)) {
                     navController.navigate(Routes.Settings.PhysicalKeyboard)
                 },

@@ -97,7 +97,7 @@ class TrustCopyFeedbackTest {
     fun theAuditLogCopyOnlyClaimsSuccessWhenItCopied() {
         AddonInvocationAudit.clear()
         AddonInvocationAudit.record(
-            surface = AddonInvocationAudit.Surface.MCP,
+            surface = AddonInvocationAudit.Surface.TRANSLATION,
             outcome = AddonInvocationAudit.Outcome.ACCEPTED,
             subject = "dev.swiftfloris.mcp.calendar::calendar.next_event",
             timestampMillis = 1_720_000_000_000L,

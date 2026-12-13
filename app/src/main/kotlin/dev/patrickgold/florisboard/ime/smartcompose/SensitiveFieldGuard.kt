@@ -20,8 +20,8 @@ package dev.patrickgold.florisboard.ime.smartcompose
  * ROADMAP §7 N7 — sensitive-field guard for opt-in surfaces.
  *
  * The privacy moat (`§1: zero cloud processing, zero telemetry, all
- * features work offline`) means smart-compose / inline-translation /
- * MCP tool calls are already strictly local. But local-only isn't
+ * features work offline`) means smart-compose and inline-translation
+ * calls are already strictly local. But local-only isn't
  * the same as *zero-leak*: a smart-compose addon's working buffer +
  * the suggestion history surface + the per-app LoRA fine-tuning
  * pipeline (L1.3) all *could* persist text fragments that the user
@@ -41,7 +41,7 @@ package dev.patrickgold.florisboard.ime.smartcompose
  *
  * This guard is a single-purpose predicate the IME's typing
  * pipeline asks before calling into any opt-in addon surface
- * (smart-compose, translation, MCP). The check is intentionally a
+ * (smart-compose, translation). The check is intentionally a
  * **bitwise int probe** rather than an `EditorInfo` reference so
  * the unit tests don't need Robolectric.
  *
@@ -68,7 +68,7 @@ object SensitiveFieldGuard {
     /**
      * True when the field identified by [inputType] + [imeOptions]
      * should suppress every opt-in addon call (smart-compose,
-     * translation, MCP). Caller routes that decision through its
+     * translation). Caller routes that decision through its
      * "should I show ghost-text right now?" path.
      */
     fun isSensitive(inputType: Int, imeOptions: Int): Boolean {

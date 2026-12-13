@@ -102,7 +102,7 @@ internal object TaskerActionDispatcher {
 
     /** Returns true if the currently focused editor matches the same
      *  password / no-personalised-learning predicates that gate the
-     *  smart-compose / translation / MCP surfaces. Sinks that do not yet
+     *  smart-compose / translation surfaces. Sinks that do not yet
      *  carry editor info (older tests, ad-hoc Android variants) return
      *  null from `currentEditorAttributes` and we fail open so that
      *  legacy automations keep working — the password guard still

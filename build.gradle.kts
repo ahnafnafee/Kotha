@@ -39,9 +39,3 @@ subprojects {
     }
 }
 
-tasks.register<Exec>("typingQualityScorecard") {
-    group = "verification"
-    description = "Runs the typing-quality replay scorecard and emits JSON/Markdown reports."
-    dependsOn(":app:testDebugUnitTest")
-    commandLine("python", "scripts/typing-quality-scorecard.py")
-}

@@ -134,7 +134,7 @@ object TaskerIntentContract {
                     else -> ValidationResult.Accept
                 }
             }
-            else -> ValidationResult.Reject("unknown SwiftFloris Tasker action")
+            else -> ValidationResult.Reject("unknown Kotha Tasker action")
         }
     }
 
@@ -208,7 +208,7 @@ object TaskerIntentContract {
             InsertClipboard.ACTION -> "Paste current clipboard"
             SwitchLayout.ACTION -> "Switch layout: ${extras[SwitchLayout.EXTRA_LAYOUT_ID]}"
             TriggerVoice.ACTION -> "Start voice input: ${extras[TriggerVoice.EXTRA_MODE] ?: "dictation"}"
-            else -> "SwiftFloris action"
+            else -> "Kotha action"
         }
     }
 
@@ -251,7 +251,7 @@ object TaskerIntentContract {
             InsertClipboard.ACTION -> emptySet()
             SwitchLayout.ACTION -> setOf(SwitchLayout.EXTRA_LAYOUT_ID)
             TriggerVoice.ACTION -> setOf(TriggerVoice.EXTRA_MODE)
-            else -> return ParsedPluginPayload.Reject("unknown SwiftFloris Tasker action")
+            else -> return ParsedPluginPayload.Reject("unknown Kotha Tasker action")
         }
         val allowedKeys = allowedPayloadKeys + setOf(
             FIELD_SCHEMA_VERSION,

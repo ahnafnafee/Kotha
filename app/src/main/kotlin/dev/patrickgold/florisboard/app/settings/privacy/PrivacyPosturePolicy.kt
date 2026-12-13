@@ -28,7 +28,6 @@ data class ProfilePreferenceValues(
     val smartbarSharedActionsExpandWithAnimation: Boolean,
     val smartComposeConsent: AddonConsentState,
     val translationConsent: AddonConsentState,
-    val mcpConsent: AddonConsentState,
     val externalAutomationEnabled: Boolean,
 )
 
@@ -49,7 +48,6 @@ object PrivacyPosturePolicy {
         smartbarSharedActionsExpandWithAnimation = true,
         smartComposeConsent = AddonConsentState.DENIED,
         translationConsent = AddonConsentState.DENIED,
-        mcpConsent = AddonConsentState.DENIED,
         externalAutomationEnabled = false,
     )
 
@@ -69,7 +67,6 @@ object PrivacyPosturePolicy {
         smartbarSharedActionsExpandWithAnimation = false,
         smartComposeConsent = AddonConsentState.NEEDS_PROMPT,
         translationConsent = AddonConsentState.NEEDS_PROMPT,
-        mcpConsent = AddonConsentState.NEEDS_PROMPT,
         externalAutomationEnabled = false,
     )
 
@@ -89,7 +86,6 @@ object PrivacyPosturePolicy {
         smartbarSharedActionsExpandWithAnimation = true,
         smartComposeConsent = AddonConsentState.NEEDS_PROMPT,
         translationConsent = AddonConsentState.NEEDS_PROMPT,
-        mcpConsent = AddonConsentState.NEEDS_PROMPT,
         externalAutomationEnabled = false,
     )
 
@@ -109,7 +105,6 @@ object PrivacyPosturePolicy {
         smartbarSharedActionsExpandWithAnimation = true,
         smartComposeConsent = AddonConsentState.NEEDS_PROMPT,
         translationConsent = AddonConsentState.NEEDS_PROMPT,
-        mcpConsent = AddonConsentState.NEEDS_PROMPT,
         externalAutomationEnabled = false,
     )
 

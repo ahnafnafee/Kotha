@@ -82,12 +82,12 @@ class DictionaryImporter(private val cacheDir: File? = null) {
             DictionaryImportFormat.SWIFTKEY_VOCABULARY ->
                 parseSwiftKeyVocabulary(buffered.readUtf8TextLimited("SwiftKey OneDrive vocabulary"))
             DictionaryImportFormat.FLORIS -> parseFlorisCombinedList(
-                buffered.readUtf8TextLimited("SwiftFloris personal dictionary export"),
+                buffered.readUtf8TextLimited("Kotha personal dictionary export"),
             )
             DictionaryImportFormat.UNKNOWN -> throw DictionaryImportException(
                 "Unrecognised dictionary format. Supported: Gboard PersonalDictionary.zip, " +
                     "FlorisBoard/HeliBoard .flbackup, SwiftKey JSON or OneDrive vocabulary, " +
-                    "SwiftFloris combined-list export, or word,frequency,shortcut,locale CSV.",
+                    "Kotha combined-list export, or word,frequency,shortcut,locale CSV.",
             )
         }
     }
@@ -201,7 +201,7 @@ class DictionaryImporter(private val cacheDir: File? = null) {
                         // re-export in a supported format instead.
                         throw DictionaryImportException(
                             "This archive stores its dictionary as a SQLite snapshot (${entry.name}), " +
-                                "which SwiftFloris cannot read. In the keyboard you are migrating from, " +
+                                "which Kotha cannot read. In the keyboard you are migrating from, " +
                                 "export the personal dictionary as CSV or JSON and import that file instead. " +
                                 "Archives whose dictionary is stored as CSV or JSON import normally.",
                         )

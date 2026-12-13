@@ -652,7 +652,7 @@ private fun TextKeyButton(
             } else {
                 SnyggText(
                     modifier = Modifier.align(BiasAlignment(0f, 0.64f)),
-                    text = "SwiftFloris",
+                    text = "Kotha",
                 )
             }
         }

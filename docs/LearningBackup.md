@@ -4,7 +4,7 @@
 
 In **Backup and restore → Back up data → Learning and dictionary**, choose a writable directory through Android's folder picker. Select **Encrypt** or **Use without encryption**. Connecting immediately merges compatible copies and writes the current learning state if changed. **Sync now** runs on demand. The optional background task requests a 15-minute interval from WorkManager. Android may defer it. Verify the status and time after the first run.
 
-A local directory is sufficient for recovery on one phone. For two devices, both need access to the same files, for example through a removable drive or a folder mirrored by a tool you choose. SwiftFloris does not transport files between unconnected directories. The storage provider controls where the directory resides. Select local device storage if you want files to stay there.
+A local directory is sufficient for recovery on one phone. For two devices, both need access to the same files, for example through a removable drive or a folder mirrored by a tool you choose. Kotha does not transport files between unconnected directories. The storage provider controls where the directory resides. Select local device storage if you want files to stay there.
 
 ## File lifecycle
 
@@ -52,7 +52,7 @@ Encrypted sync remembers a protected passphrase on the device using the app's Ti
 ## Merge behavior and failure cases
 
 * Each installation uses a random writer ID. Sync reads the newest matching generation per writer, merges other writers' data and compares its own latest payload before writing. A manual restore can also read an older local generation.
-* A write creates a new file. SwiftFloris reads it back and checks the directory entry before pruning older generations. The normal retention target is three copies per writer and format. Failed deletion or verification can leave extra files. Disconnecting forgets local sync settings and can result in a new writer ID next time.
+* A write creates a new file. Kotha reads it back and checks the directory entry before pruning older generations. The normal retention target is three copies per writer and format. Failed deletion or verification can leave extra files. Disconnecting forgets local sync settings and can result in a new writer ID next time.
 * Dictionary identity uses word, normalized locale and shortcut. Existing local IDs survive. The stronger frequency wins. For the same phrase, count and timestamp use independent maxima. A newer acceptance can supersede an older rejection. Pending sightings are merged as a bounded set.
 * Maxima make replay safe but can undercount simultaneous learning on different phones. Deletions do not propagate. Another writer can reintroduce a forgotten word. At capacity, new contexts or continuations can be skipped to protect local entries. A successful merge is not proof of identical stores.
 * The decoder checks the entire payload before applying it. Dictionary changes use a database transaction. The per-locale files and pending store persist separately, so a storage failure can leave a partial merge. Keep the source file and retry after resolving the failure. A malformed latest generation can block sync. Use the standalone picker to recover an earlier good copy.

@@ -220,6 +220,6 @@ class TaskerIntentContractTest : FunSpec({
             "com.evil.action.SEND_ALL_TYPING",
             emptyMap(),
         ).shouldBeInstanceOf<ValidationResult.Reject>()
-        result.reason shouldBe "unknown SwiftFloris Tasker action"
+        result.reason shouldBe "unknown Kotha Tasker action"
     }
 })

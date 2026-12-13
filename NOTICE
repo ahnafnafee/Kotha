@@ -1,7 +1,12 @@
-SwiftFloris
-Copyright 2026 SwiftFloris Contributors
+Kotha
+Copyright 2026 The Kotha Contributors
 
-This product is derived from FlorisBoard
+This product is derived from SwiftFloris
+Copyright 2026 SwiftFloris Contributors
+https://github.com/SysAdminDoc/SwiftFloris
+Licensed under the Apache License, Version 2.0
+
+SwiftFloris is derived from FlorisBoard
 Copyright 2021-2025 The FlorisBoard Contributors
 Licensed under the Apache License, Version 2.0
 
@@ -37,7 +42,7 @@ dictionary-pack addons so the base APK stays lean.
 Runtime crypto dependency attribution
 ================================================================================
 
-SwiftFloris uses Google Tink Android (`com.google.crypto.tink:tink-android`) to
+Kotha uses Google Tink Android (`com.google.crypto.tink:tink-android`) to
 wrap local encrypted-preference payloads with AndroidKeystore-held keys. Tink is
 distributed under the Apache License, Version 2.0.
 Project home: https://github.com/tink-crypto/tink-java

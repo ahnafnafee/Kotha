@@ -379,9 +379,6 @@ class FlorisImeService : LifecycleInputMethodService() {
         reapplyFlagSecureForCurrentField()
     }
 
-    /** ROADMAP §10.5 L7.5b — MCP daemon bridge lifecycle, owned by the IME service. */
-    private var mcpLifecycle: dev.patrickgold.florisboard.ime.mcp.McpServiceLifecycle? = null
-
     init {
         setTheme(R.style.FlorisImeTheme)
     }
@@ -448,21 +445,6 @@ class FlorisImeService : LifecycleInputMethodService() {
             wallpaperReceiverRegistered = true
         } catch (e: Exception) {
             flogWarning(LogTopic.IMS_EVENTS) { "Failed to register wallpaper change receiver: $e" }
-        }
-
-        // MCP dispatch has no live keyboard caller yet. Keep the process-wide
-        // registries empty so merely starting the keyboard cannot discover or
-        // bind a daemon that no audited production action can reach. The
-        // dispatch router remains available behind NlpAddonHub for the future
-        // action that will make this lifecycle safe to re-enable.
-        // McpBindingPolicy is the single owner of that decision; Settings reads the same
-        // flag to tell the user that nothing here is bound.
-        if (!dev.patrickgold.florisboard.ime.mcp.McpBindingPolicy.shouldStartLifecycle()) {
-            mcpLifecycle = null
-            dev.patrickgold.florisboard.ime.mcp.McpDaemonRegistry.setActive(emptyMap())
-            dev.patrickgold.florisboard.ime.mcp.McpClientRegistry.setActive(
-                dev.patrickgold.florisboard.ime.mcp.NoOpMcpClient,
-            )
         }
 
         startAddonRegistry()
@@ -572,16 +554,6 @@ class FlorisImeService : LifecycleInputMethodService() {
         // failure (e.g. unregistering a receiver that was never registered
         // because onCreate threw before reaching it) doesn't abort the rest
         // of cleanup and leak references.
-        try {
-            mcpLifecycle?.stop()
-            mcpLifecycle = null
-            dev.patrickgold.florisboard.ime.mcp.McpDaemonRegistry.setActive(emptyMap())
-            dev.patrickgold.florisboard.ime.mcp.McpClientRegistry.setActive(
-                dev.patrickgold.florisboard.ime.mcp.NoOpMcpClient,
-            )
-        } catch (e: Exception) {
-            flogWarning(LogTopic.IMS_EVENTS) { "mcpLifecycle.stop() failed: $e" }
-        }
         try { voiceInputManager.destroy() } catch (e: Exception) {
             flogWarning(LogTopic.IMS_EVENTS) { "voiceInputManager.destroy() failed: $e" }
         }

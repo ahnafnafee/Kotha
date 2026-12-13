@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private fun auditRecord(
     sequence: Long,
-    surface: AddonInvocationAudit.Surface = AddonInvocationAudit.Surface.MCP,
+    surface: AddonInvocationAudit.Surface = AddonInvocationAudit.Surface.TRANSLATION,
     outcome: AddonInvocationAudit.Outcome = AddonInvocationAudit.Outcome.SUPPRESSED,
     reason: String = "tool disabled by user",
     subject: String = "com.example.mcp::calendar.next",

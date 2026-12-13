@@ -354,7 +354,7 @@ internal fun CustomLayoutEditorPreviewSurface() {
         LayoutArrangementComponent(
             id = "qwerty",
             label = "QWERTY",
-            authors = listOf("SwiftFloris Contributors"),
+            authors = listOf("Kotha Contributors"),
             direction = "ltr",
         )
     }

@@ -250,7 +250,7 @@ object Keyboard3Parser {
             fail(
                 Keyboard3DiagnosticCode.UNSUPPORTED_CONFORMANCE,
                 "keyboard3@conformsTo",
-                "SwiftFloris supports CLDR Keyboard3 conformance $MinSupportedConformsTo through $MaxSupportedConformsTo.",
+                "Kotha supports CLDR Keyboard3 conformance $MinSupportedConformsTo through $MaxSupportedConformsTo.",
             )
         }
         val locale = root.requiredAttribute("locale", "keyboard3")

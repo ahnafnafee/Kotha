@@ -30,7 +30,7 @@ import dev.patrickgold.florisboard.AppPackageContract
  *
  * This screening used to be a five-entry network denylist. A denylist certifies
  * everything it does not name, and `INTERNET` is not the only way a package can
- * move the selected text the MCP bridge hands it off the device: `SEND_SMS`,
+ * move the selected text an addon receives off the device: `SEND_SMS`,
  * `BLUETOOTH_CONNECT`, `NEARBY_WIFI_DEVICES` (Wi-Fi Direct / Aware), `NFC`,
  * `MANAGE_EXTERNAL_STORAGE` and Android 17's `ACCESS_LOCAL_NETWORK` all carry
  * data across a process or device boundary without requiring `INTERNET`. Any
@@ -39,7 +39,7 @@ import dev.patrickgold.florisboard.AppPackageContract
  * So enrollment now accepts a package only when *every* permission it requests
  * is either in [AllowedPermissions] or inside SwiftFloris's own signature
  * permission namespace ([AppPackageContract.PERMISSION_PREFIX]) — which is how
- * an addon holds `REGISTER_ADDON` and an MCP daemon holds `BIND_MCP`. A
+ * an addon holds `REGISTER_ADDON`. A
  * permission nobody has thought about yet fails closed.
  *
  * [DeniedPermissions] is retained because the network permissions are the
@@ -62,13 +62,12 @@ object NoNetworkPermissionPolicy {
     )
 
     /**
-     * Every platform permission an enrolled addon or MCP daemon may request.
+     * Every platform permission an enrolled addon may request.
      *
      * The bar for adding one: it must not be able to carry data off the device
      * or to another app, and a plausible local addon must actually need it.
-     * `READ_CALENDAR` is here because the documented calendar MCP daemon reads
-     * the local agenda; it widens what the *daemon* can see, never what it can
-     * send.
+     * `READ_CALENDAR` is here because a local calendar addon reads the agenda;
+     * it widens what the *addon* can see, never what it can send.
      */
     val AllowedPermissions: Set<String> = setOf(
         "android.permission.FOREGROUND_SERVICE",

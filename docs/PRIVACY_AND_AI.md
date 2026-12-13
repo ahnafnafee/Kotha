@@ -1,20 +1,20 @@
-# Privacy and AI in SwiftFloris
+# Privacy and AI in Kotha
 
 **Last updated:** 2026-08-21
 **EU AI Act Article 50 compliance horizon:** 2 August 2026
 
-This document explains every AI/ML surface in SwiftFloris, what it does,
+This document explains every AI/ML surface in Kotha, what it does,
 where it runs, and what data it sees. It is the structured counterpart to
 the [Threat Model](THREAT_MODEL.md) and [Security](SECURITY.md) docs.
 
 The headline:
 
-> **All AI/ML processing in SwiftFloris happens on this device. No data
+> **All AI/ML processing in Kotha happens on this device. No data
 > leaves the device. No vendor accounts. No telemetry. The
 > [`verifyNoInternetPermission`](../app/build.gradle.kts) Gradle task
 > fails the build if any manifest declares a permission outside the explicit
 > enrollment allowlist in `app/src/main/config/trust-capabilities.json` or
-> SwiftFloris's signature-protected permission namespace.**
+> Kotha's signature-protected permission namespace.**
 
 This is enforced by build gate, not just by marketing.
 
@@ -26,7 +26,7 @@ Three forces converged on the need for a single explainer:
 
 1. **EU AI Act Article 50** transparency duties apply from **2 August
    2026**. Any AI-assisted feature that interacts directly with users
-   must inform the user at first interaction. SwiftFloris ships next-word
+   must inform the user at first interaction. Kotha ships next-word
    prediction, glide-typing classification, on-device voice transcription,
    on-device translation, and a smart-compose ghost-text surface: every
    one of these is in scope.
@@ -39,7 +39,7 @@ Three forces converged on the need for a single explainer:
    processing disclosure" surfaces (App Store guideline 5.1.2(i) in
    November 2025 cemented this for iOS). Android keyboards are next.
 
-This document is the persistent explainer surface; SwiftFloris's
+This document is the persistent explainer surface; Kotha's
 first-run flow links here, and Settings → About → "AI features in this
 keyboard" links here.
 
@@ -83,8 +83,7 @@ Each row lists: **what runs**, **where it runs**, **what data it sees**,
 ### 2.3 Multilingual per-token language identification
 
 - **What runs.** Compact per-language char-n-gram + common-word + prefix
-  classifier across enrolled EN/ES/FR/DE/IT/PT subtypes (per
-  [N2.1](../ROADMAP.md)). Feeds the SwiftKey-style three-slot prediction
+  classifier across enrolled EN/ES/FR/DE/IT/PT subtypes. Feeds the SwiftKey-style three-slot prediction
   ranker so a bilingual sentence does not autocorrect into the wrong
   language.
 - **Where.** On this device only. `ime/nlp/MultilingualTokenScorer.kt`.
@@ -114,20 +113,20 @@ Each row lists: **what runs**, **where it runs**, **what data it sees**,
 - **What runs.** The live path is a hand-off to the external
   **FUTO Voice Input** app (Source-First licensed,
   voiceinput.futo.org) or another enabled Android voice keyboard. FUTO
-  runs Whisper locally on your phone; SwiftFloris hands the dictation
+  runs Whisper locally on your phone; Kotha hands the dictation
   session over and receives final transcript text. The in-app
   Whisper/Vosk route selector and model catalog are preview-only until
   a local recognizer runtime ships.
-- **Where.** FUTO runs recognition on this device. SwiftFloris itself
+- **Where.** FUTO runs recognition on this device. Kotha itself
   does not request `RECORD_AUDIO`; the external voice keyboard owns
   microphone access and its own privacy boundary.
-- **Data seen.** SwiftFloris does not see microphone audio. The
+- **Data seen.** Kotha does not see microphone audio. The
   external voice keyboard sees microphone audio for the duration of a
   dictation session.
-- **Data sent.** SwiftFloris sends no audio or transcript to the
+- **Data sent.** Kotha sends no audio or transcript to the
   network. External voice keyboards have their own privacy policy.
 - **Off switch.** Remove the voice key/bottom-row preset or disable the
-  external voice keyboard. SwiftFloris works without voice.
+  external voice keyboard. Kotha works without voice.
 
 ### 2.6 Inline translation
 
@@ -204,42 +203,12 @@ Each row lists: **what runs**, **where it runs**, **what data it sees**,
 - **Data sent.** Nothing leaves the device. **No `PACKAGE_USAGE_STATS`
   permission required**: the package name comes from the IME contract.
 - **Discovery hint.** The one-time Smartbar hint counts distinct editor apps
-  in memory only. SwiftFloris persists the hint state, not the package names.
+  in memory only. Kotha persists the hint state, not the package names.
 - **Off switch.** Settings → Theme → "Tint to active app's icon"
   (default **off**: privacy-by-default even though no extra permission
   is required).
 
-### 2.12 MCP daemon bridge
-
-- **Not running in this release.** No keyboard action dispatches through MCP yet, so
-  `FlorisImeService` starts no MCP lifecycle and pins both registries empty: starting
-  the keyboard cannot discover or bind a daemon, and enabling one in Settings starts
-  nothing. Settings → MCP daemon bridge says so on the screen itself. Trust decisions
-  and per-daemon settings are still saved, and apply in the release that adds the first
-  audited action. The rest of this section describes what the bridge does when it is
-  live. `McpBindingPolicy` is the single flag that governs this.
-- **What runs.** AIDL local-binder bridge to user-installed MCP (Model
-  Context Protocol) daemons on the same device. The IME never invokes
-  a network socket; it binds an Android service exported by the daemon app.
-- **Where.** On this device only. **Local Android `bindService` +
-  AIDL.** Per-daemon enable/disable in Settings → MCP daemon bridge.
-  Per-tool allowlist gate in dispatch router.
-- **Data seen.** Your selected text plus any context fields the
-  invoked tool's JSON schema requires.
-- **Data sent.** Sent **to the on-device daemon** the user explicitly
-  installed and enabled. SwiftFloris screens a daemon package's requested
-  permissions against an **allowlist** before certificate trust, registration,
-  or binding, even when Android has not granted them: a daemon may hold only
-  SwiftFloris's own signature permissions plus a short list of permissions that
-  cannot move data off the device. Network permissions are rejected by name,
-  and so is everything else outside the allowlist: including transports such
-  as SMS, Bluetooth and nearby-devices that need no `INTERNET` permission, and
-  any permission a future Android release adds. The separate
-  daemon remains a privacy boundary for its other permissions and behavior,
-  even though the keyboard-to-daemon transport is local Binder.
-- **Off switch.** Settings → MCP daemon bridge → Disable.
-
-### 2.13 Personal dictionary + learning
+### 2.12 Personal dictionary + learning
 
 - **What runs.** Words you've typed are persisted in a SQLCipher-encrypted
   Room database, ranked into your future suggestions. Personal bigram +
@@ -258,24 +227,24 @@ Each row lists: **what runs**, **where it runs**, **what data it sees**,
   learned words to a new device, use Settings → Personal dictionary → Export.
 - **Off switch.** Settings → Typing → Learn from typing.
 
-The optional Android system user dictionary is a separate shared provider. SwiftFloris
+The optional Android system user dictionary is a separate shared provider. Kotha
 may read it for suggestions and show its entries in Settings, but the in-app system
-dictionary screen is read-only: SwiftFloris never adds, edits, deletes, or imports
+dictionary screen is read-only: Kotha never adds, edits, deletes, or imports
 rows into that provider. Use Android's system dictionary settings for those changes.
 
-### 2.14 Rule-based offline proofreader evaluation
+### 2.13 Rule-based offline proofreader evaluation
 
 **Status:** evaluated on 2026-08-21. No production proofreader engine ships.
 
 The evaluation compared the two credible maintained engines with a small
-SwiftFloris-owned rule set. All three run on the CPU, need no model or GPU, and can
+Kotha-owned rule set. All three run on the CPU, need no model or GPU, and can
 work without `INTERNET` permission.
 
 | Candidate | Licence fit | Language and Android fit | Decision |
 |---|---|---|---|
-| [Harper 2.8.0](https://github.com/Automattic/harper/releases/tag/v2.8.0) | Apache-2.0, matching SwiftFloris | English only. The core is Rust and has no official Android AAR or JNI API. | Best candidate for a later dedicated addon, once Android bindings and crash isolation are proven. |
+| [Harper 2.8.0](https://github.com/Automattic/harper/releases/tag/v2.8.0) | Apache-2.0, matching Kotha | English only. The core is Rust and has no official Android AAR or JNI API. | Best candidate for a later dedicated addon, once Android bindings and crash isolation are proven. |
 | [LanguageTool 6.7](https://repo1.maven.org/maven2/org/languagetool/) | LGPL-2.1-or-later for the core, with separately licensed resources. It can be distributed beside Apache-2.0 code, but it cannot be relicensed as Apache-2.0. Distribution must preserve its licence, source and replacement rights. | More than 25 languages, but the supported embedded API requires Java 17 and the project recommends its HTTP server. There is no official Android artifact. | Do not put it in the base APK. The licence review, Java runtime surface and dependency size outweigh its language coverage here. |
-| SwiftFloris debug rule set | Apache-2.0 | Four English demonstrative and verb agreement forms in Kotlin. | Keep only as a plumbing proof. Its coverage is too narrow for a user feature. |
+| Kotha debug rule set | Apache-2.0 | Four English demonstrative and verb agreement forms in Kotlin. | Keep only as a plumbing proof. Its coverage is too narrow for a user feature. |
 
 #### Measured rule-data size
 
@@ -317,14 +286,14 @@ An IME smartbar route can use the existing guard because it owns the editor cont
 
 The retained spike is compiled only into debug APKs. Its English rule marks the verb
 in `This are ready.` and suggests `is`. On a physical SM-S908U1 running Android 16
-(API 36), `GrammarProofreaderSpikeDeviceTest` selected SwiftFloris through
+(API 36), `GrammarProofreaderSpikeDeviceTest` selected Kotha through
 `TextServicesManager`, opened the existing `FlorisSpellCheckerService`, requested
 sentence suggestions, and received one result at offset 5 with length 3 and
 `RESULT_ATTR_LOOKS_LIKE_GRAMMAR_ERROR`. The callback also preserved the request cookie
 and sequence. Host tests cover singular, plural and valid agreement cases.
 
 The release decision is therefore complete: Android's service path supports grammar
-attributes, but SwiftFloris will not ship LanguageTool, Harper or the handwritten
+attributes, but Kotha will not ship LanguageTool, Harper or the handwritten
 rules as a production proofreader in this release.
 
 ---
@@ -351,7 +320,7 @@ Every surface above is subject to:
   `learnWord` path writes only to the app-private Room store, leaves the system
   `UserDictionary` DAO absent, and honors the Settings preference, so shared
   provider writes cannot return silently.
-- The **Android-managed backup boundary**: SwiftFloris runs no cloud service,
+- The **Android-managed backup boundary**: Kotha runs no cloud service,
   but Android may retain an explicit allowlist of portable preferences and
   customizations through the device's configured backup provider. Cloud export
   requires client-side encryption on API 28 and newer; API 26 and 27 export
@@ -372,7 +341,7 @@ All of the above is pinned by tests and gates, not promises.
 
 ---
 
-## 4. What SwiftFloris does NOT do
+## 4. What Kotha does NOT do
 
 To prevent re-litigation, here is the explicit non-list (see
 the privacy policy for the full rationale):
@@ -400,13 +369,12 @@ Three independent ways to audit the no-network promise:
 
 1. **`aapt dump permissions` against the installed APK**: should list
    `android.permission.VIBRATE`, `android.permission.POST_NOTIFICATIONS`,
-   `android.permission.READ_CALENDAR`, and
-   `io.github.sysadmindoc.swiftfloris.permission.BIND_MCP`. Crucially:
+   `android.permission.READ_CALENDAR` and
+   `android.permission.QUERY_ADVANCED_PROTECTION_MODE`. Crucially:
    no `android.permission.INTERNET`, `ACCESS_NETWORK_STATE`, or Wi-Fi
    network permission.
-2. **The local release evidence log**: `scripts/release-evidence.ps1` runs
-   `:app:verifyNoInternetPermission` and fails if any `AndroidManifest.xml`
-   declares a permission outside the enrollment allowlist.
+2. **The build gate**: `:app:verifyNoInternetPermission` fails if any
+   `AndroidManifest.xml` declares a permission outside the allowlist.
 3. **The merged manifest**: build `:app:assembleRelease` and inspect
    `app/build/intermediates/merged_manifest/release/AndroidManifest.xml`.
 
@@ -423,7 +391,7 @@ persons:
 2. Mark AI-generated synthetic content (text/audio/image/video) in a
    machine-readable format.
 
-SwiftFloris's response (shipped in the app UI in v1.8.66):
+Kotha's response (shipped in the app UI in v1.8.66):
 
 - This file is the **first-interaction explainer surface**. The
   first-run flow links here once; Settings → About → "AI features in
@@ -444,7 +412,6 @@ local processing only; nothing leaves the device.
 
 - [README](../README.md): front door
 - [Architecture & Stack](../README.md#architecture--stack): stack and module map
-- [ROADMAP.md](../ROADMAP.md): full project plan
 - [docs/THREAT_MODEL.md](THREAT_MODEL.md): attacker scenarios + defenses
 - [docs/SECURITY.md](SECURITY.md): release-time security + dep scanning
 - [docs/REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md): toolchain pin matrix

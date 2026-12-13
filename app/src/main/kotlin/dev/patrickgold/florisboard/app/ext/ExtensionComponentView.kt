@@ -269,7 +269,7 @@ private fun PreviewThemeExtensionComponentView() {
             component = ThemeExtensionComponentImpl(
                 id = "midnight",
                 label = "Midnight High Contrast",
-                authors = listOf("SwiftFloris Maintainers"),
+                authors = listOf("Kotha Maintainers"),
                 isNightTheme = true,
                 stylesheetPath = "stylesheets/midnight.json",
             ),

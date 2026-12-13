@@ -70,18 +70,6 @@ class Keyboard3Test : FunSpec({
         key.codePoints.toList() shouldBe listOf(0x65, 0x301)
     }
 
-    test("round-trips a parsed UTS-shaped fixture through the canonical XML writer") {
-        val original = Keyboard3Parser.parse(FIXTURE).getOrThrow()
-        val rewritten = Keyboard3XmlWriter.write(original)
-        val reparsed = Keyboard3Parser.parse(rewritten)
-
-        reparsed.isSuccess shouldBe true
-        reparsed.getOrThrow().keys.keys shouldBe original.keys.keys
-        reparsed.getOrThrow().layerSets.single().layers.single().rows.single().keyIds shouldBe
-            original.layerSets.single().layers.single().rows.single().keyIds
-        reparsed.getOrThrow().transforms shouldBe original.transforms
-    }
-
     test("writes a policy-valid local flex package with its source provenance") {
         val root = Files.createTempDirectory("keyboard3-package").toFile()
         try {

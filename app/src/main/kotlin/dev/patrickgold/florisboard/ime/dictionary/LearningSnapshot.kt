@@ -32,7 +32,7 @@ object LearningSnapshot {
     private val safeTag = Regex("[A-Za-z0-9_-]{1,80}")
 
     private fun database() = checkNotNull(DictionaryManager.default().florisUserDictionaryDatabase()) {
-        "Enable the SwiftFloris dictionary and check that it is available"
+        "Enable the Kotha dictionary and check that it is available"
     }
 
     suspend fun capture(context: Context): ByteArray = withContext(Dispatchers.IO) {

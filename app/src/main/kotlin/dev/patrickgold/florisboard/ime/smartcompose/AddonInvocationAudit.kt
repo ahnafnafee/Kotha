@@ -22,18 +22,17 @@ import java.util.concurrent.atomic.AtomicLong
  * ROADMAP §10.5 N7.6 — opt-in-addon invocation audit log.
  *
  * Settings → Privacy lets the user see "what has the keyboard
- * actually called into?" — every smart-compose / translation /
- * MCP dispatch goes through one of the three Routers (v1.8.21
- * `SmartComposeRouter`, v1.8.22 `TranslationRouter`, v1.8.23
- * `McpDispatchRouter`); this audit log captures **PII-safe
+ * actually called into?" Every smart-compose and translation
+ * call goes through `SmartComposeRouter` or `TranslationRouter`;
+ * this audit log captures **PII-safe
  * metadata only** about each invocation:
  *
- *  - Which surface (`SMART_COMPOSE` / `TRANSLATION` / `MCP`).
+ *  - Which surface (`SMART_COMPOSE` / `TRANSLATION`).
  *  - Outcome (`ACCEPTED` / `SUPPRESSED` / `FAILED`).
  *  - Timestamp (host clock).
  *  - Categorical reason for `SUPPRESSED` / `FAILED` — these are
  *    the *router-emitted reason strings* (e.g. `"sensitive field"`,
- *    `"no installed pair"`, `"tool X not registered"`) which by
+ *    `"no installed pair"`) which by
  *    construction don't contain user text.
  *
  * **Never** captures the user's text, the candidate suggestions,
@@ -48,7 +47,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object AddonInvocationAudit {
 
-    enum class Surface { SMART_COMPOSE, TRANSLATION, MCP }
+    enum class Surface { SMART_COMPOSE, TRANSLATION }
     enum class Outcome { ACCEPTED, SUPPRESSED, FAILED }
 
     /** One audit record. PII-safe by construction. */
@@ -63,8 +62,6 @@ object AddonInvocationAudit {
          * - `SMART_COMPOSE`: editor package name (e.g. `com.slack`) so users can see which apps actually drove
          *   completion requests.
          * - `TRANSLATION`: language-pair key (e.g. `en->de`) so the audit reflects which pairs were exercised.
-         * - `MCP`: `<daemonPackage>::<toolName>` so the per-tool gate (matrix #38) shows up in the log alongside
-         *   the per-daemon disable reason.
          *
          * Like [reason], this is intentionally categorical and must never contain user-typed text, candidate
          * suggestions, translated content, tool parameters, or tool results. The routers are responsible for

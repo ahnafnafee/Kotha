@@ -12,7 +12,7 @@ English, preserving word frequencies for completions, corrections, and autocorre
 The English dictionary is a merge of three sources:
 
 1. **Curated high-frequency corpus (~50k words, freq band 128-255).** The original frequency-ranked subset shipped
-   with SwiftFloris, derived from the FlorisBoard project's bundled dictionary. Real-world frequency data informs the
+   with Kotha, derived from the FlorisBoard project's bundled dictionary. Real-world frequency data informs the
    ranking: common words like `the`, `of`, `and` sit at 254-255.
 
 2. **SCOWL long-tail expansion (~67k additional words, freq band 80-127).** Sourced from Kevin Atkinson's

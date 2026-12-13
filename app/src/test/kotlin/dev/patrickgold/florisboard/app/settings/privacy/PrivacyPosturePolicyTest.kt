@@ -32,7 +32,6 @@ class PrivacyPosturePolicyTest : FunSpec({
             smartbarSharedActionsExpandWithAnimation = true,
             smartComposeConsent = AddonConsentState.DENIED,
             translationConsent = AddonConsentState.DENIED,
-            mcpConsent = AddonConsentState.DENIED,
             externalAutomationEnabled = false,
         )
     }
@@ -66,7 +65,6 @@ class PrivacyPosturePolicyTest : FunSpec({
     test("restore profile re-enables defaults without granting addon consent") {
         PrivacyPosturePolicy.fullModeValues.smartComposeConsent shouldBe AddonConsentState.NEEDS_PROMPT
         PrivacyPosturePolicy.fullModeValues.translationConsent shouldBe AddonConsentState.NEEDS_PROMPT
-        PrivacyPosturePolicy.fullModeValues.mcpConsent shouldBe AddonConsentState.NEEDS_PROMPT
         PrivacyPosturePolicy.fullModeValues.suggestionsEnabled shouldBe true
         PrivacyPosturePolicy.fullModeValues.emojiHistoryEnabled shouldBe true
         PrivacyPosturePolicy.fullModeValues.inputFeedbackAudioEnabled shouldBe true

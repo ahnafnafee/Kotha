@@ -1,8 +1,8 @@
-# SwiftFloris Threat Model
+# Kotha Threat Model
 
 **Last updated:** 2026-07-02 (v1.9.54)
-**Scope:** SwiftFloris Android IME, base APK only (no optional cloud-bound modules: none ship today, none are planned).
-**Audience:** maintainers, reviewers, and security-conscious users evaluating SwiftFloris vs proprietary keyboards.
+**Scope:** Kotha Android IME, base APK only (no optional cloud-bound modules: none ship today, none are planned).
+**Audience:** maintainers, reviewers, and security-conscious users evaluating Kotha vs proprietary keyboards.
 
 ### What changed since the v1.8.68 baseline
 
@@ -14,7 +14,7 @@ clean-clone summary:
 - **v1.8.85**: `verifyNoInternetPermission` now scans **merged** manifests in addition to source
   manifests, and honours `tools:node="remove"`. Source-only scanning could miss a transitively-
   declared INTERNET permission from an aggregated library; the merged-manifest scan closes it.
-- **v1.9.59**: the same fail-closed enrollment permission allowlist now drives the runtime addon/MCP
+- **v1.9.59**: the same fail-closed enrollment permission allowlist now drives the runtime addon
   policy, source and merged manifest gates, and addon APK validation. The registry also pins the
   allowlist to `NoNetworkPermissionPolicy` so an unknown permission cannot pass one surface and fail another.
 - **v1.8.85**: Personal dictionary now excluded from cloud-backup AND device-to-device transfer.
@@ -50,7 +50,7 @@ clean-clone summary:
   before the Room rows are deleted. Closes the URI-permission leak window.
 - **v1.8.113**: `VoiceInputSetupActivity` pinned as `android:exported="false"` plus
   setup-intent extras validation.
-- **v1.8.114**: External voice IMEs must hold `RECORD_AUDIO` permission before SwiftFloris
+- **v1.8.114**: External voice IMEs must hold `RECORD_AUDIO` permission before Kotha
   considers handoff "ready." Prevents handoff to an IME that lacks mic access.
 - **v1.8.122**: `KenLmTrieReader.readBytesAt(...)` now rejects header/pre-body absolute offsets
   instead of aliasing them to trie-body zero. Header probe also avoids large-file `toInt()`
@@ -79,15 +79,8 @@ clean-clone summary:
 - **v1.8.174**: Repo-hygiene CI gate now rejects root-level `*.apk` / `*.aab` / `*.jks` /
   `*.keystore` / `local.properties` / `*.backup*` / large branding PNGs. Closes the supply-
   chain footgun where a maintainer's working-tree keystore could land in a commit.
-- **v1.8.175**: F-Droid metadata gate (`scripts/check-fastlane-metadata.sh`) prevents stale
-  upstream FlorisBoard branding from publishing on F-Droid; rejects future versionCode bumps
-  that ship without a matching per-versionCode changelog file.
 
-The remaining open audit items (see `.ai/research/2026-05-17/SEVENTH_PASS_FINDINGS.md` §2 / §3)
-are local-recogniser bring-up gated (the voice-route findings #1-6, #8, #10), perf polish on
-non-hot paths, or UX polish on dead code paths.
-
-This document enumerates the realistic attacker scenarios SwiftFloris defends against, the
+This document enumerates the realistic attacker scenarios Kotha defends against, the
 attack surfaces it deliberately closes, and the gaps that remain. It is the structured
 counterpart to the no-network promise: keep both in sync on every change that touches
 permissions, IPC surfaces, or persistence.
@@ -150,9 +143,9 @@ Out of scope:
   `UserDictionary` DAO absent, and respects the disabled-dictionary preference.
 - `enableSystemUserDictionary` is opt-in; even when on, it only **reads** from
   the system provider, never writes. System mode exposes a read-only DAO, and
-  the SwiftFloris Settings screen disables add/edit/delete/import actions. Users
+  the Kotha Settings screen disables add/edit/delete/import actions. Users
   who want to change those shared entries are sent to Android's system dictionary
-  settings, outside SwiftFloris's provider access.
+  settings, outside Kotha's provider access.
 
 ### 3.3 Password-field hardening
 - Suggestions disabled when `keyVariation == PASSWORD` (composing flagged off).
@@ -180,7 +173,7 @@ Out of scope:
 - Sensitive-clip flag (Android 13+) is preserved on clipboard ingestion and
   honored on display.
 - Clipboard data selected for portable export is never exposed as a ZIP:
-  SwiftFloris seals the app-private staging archive into a versioned
+  Kotha seals the app-private staging archive into a versioned
   passphrase-derived AES-256-GCM `.sfbak` envelope before SAF or FileProvider
   handoff. Restore authenticates before extraction, uses a pre-mutation
   recovery snapshot for rollback, and keeps earlier plaintext ZIPs only as a
@@ -198,7 +191,7 @@ Out of scope:
   a new passphrase that would orphan an existing encrypted database.
 
 ### 3.6 Sync sealed-box envelopes
-- Base-APK sync remains transport-neutral: SwiftFloris can write encrypted CRDT deltas to the
+- Base-APK sync remains transport-neutral: Kotha can write encrypted CRDT deltas to the
   user's chosen local folder / Syncthing / Nextcloud-style channel, but it still declares no
   network permission and does not contact a vendor server.
 - Pairing payloads carry raw 32-byte X25519 public keys as lowercase hex. Private keys stay on
@@ -216,22 +209,13 @@ Out of scope:
 ### 3.7 Supply-chain integrity
 - APK signing fingerprint visible in Settings → About → APK signing fingerprint
   (N7.5). Users can compare the SHA-256 against the value pinned in the README
-  to detect a swap.
-- First-party build-twice APK self-verification exists in
-  `scripts/verify-reproducible-apk.sh` and is composed by
-  `scripts/release-evidence.ps1`; F-Droid verified rebuild remains the public
+- Build-twice APK self-verification is described in `docs/REPRODUCIBLE_BUILDS.md`.
   distribution target.
 
 ### 3.8 CAKI (cross-app KeyEvent injection)
-- SwiftFloris contains a client-side `IMcpDaemon.aidl` Binder contract and
-  binds services exported by separately installed daemon apps. SwiftFloris
-  does not export an MCP AIDL service of its own; its platform IME and
+- Kotha exports no AIDL service of its own; its platform IME and
   spellchecker services remain protected by the platform binding
   permissions.
-- Before certificate trust, registry enrollment, or binding, MCP discovery
-  rejects a daemon package requesting `INTERNET`, network-state, or Wi-Fi
-  state/change permissions. The check uses requested permissions regardless
-  of current grant state and is repeated on explicit Settings rescans.
 - KeyEvent dispatch in `AbstractEditorInstance.sendDownUpKeyEvent` always
   attaches `KeyCharacterMap.VIRTUAL_KEYBOARD` source; the host editor remains
   authoritative for whether a synthetic event is honored.
@@ -266,9 +250,8 @@ Out of scope:
 
 - [ ] `aapt dump permissions app-release.apk` matches
   `android.permission.VIBRATE`, `android.permission.POST_NOTIFICATIONS`,
-  `android.permission.READ_CALENDAR`,
-  `android.permission.QUERY_ADVANCED_PROTECTION_MODE`, and
-  `io.github.sysadmindoc.swiftfloris.permission.BIND_MCP` (and any new entry
+  `android.permission.READ_CALENDAR` and
+  `android.permission.QUERY_ADVANCED_PROTECTION_MODE` (and any new entry
   is justified in the release notes + threat model).
 - [ ] `:app:verifyNoInternetPermission` passes locally. This scans the **source** manifests only.
 - [ ] The merged-manifest gate has run. `verifyNoInternetPermissionMerged<Variant>` is what enforces the

@@ -19,14 +19,14 @@ package dev.patrickgold.florisboard.ime.smartcompose
 /**
  * ROADMAP matrix #37 — opt-in-addon consent state.
  *
- * MCP enterprise guidance (March 2026) emphasises explicit user consent before any tool invocation. A keyboard
+ * Explicit user consent belongs before any addon invocation. A keyboard
  * IME has an even higher bar than a generic agent: every keystroke flows through this process, so an addon that
  * runs without consent has effectively been silently handed every text field on the device. SwiftFloris already
  * suppresses every opt-in addon on sensitive fields via `SensitiveFieldGuard` (v1.8.17), and per-tool / per-daemon
  * disables shipped in matrix #38 / L7.6b. The consent layer above those is the next defensible control: the
  * user must affirmatively accept before any invocation, even on non-sensitive fields.
  *
- * Three surfaces are gated independently — accepting smart-compose does not auto-accept translation or MCP, and
+ * Surfaces are gated independently: accepting smart-compose does not auto-accept translation, and
  * vice versa. The user's first encounter with each surface presents a consent prompt; until they tap an
  * affirmative, every invocation short-circuits to `Response.Suppressed("consent required")` and the audit log
  * records the suppression with the same reason string.
@@ -39,7 +39,7 @@ enum class AddonConsentState {
      * No decision has been recorded. The router treats this the same as [DENIED] — every invocation
      * short-circuits — but the IME's UI layer is expected to surface a one-time consent prompt the next time
      * the user explicitly invokes the surface (e.g. taps the translation quick action, accepts a smart-compose
-     * ghost suggestion, or invokes an MCP tool).
+     * ghost suggestion).
      */
     NEEDS_PROMPT,
 

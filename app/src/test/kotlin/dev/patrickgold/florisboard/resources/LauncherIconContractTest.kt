@@ -41,7 +41,7 @@ class LauncherIconContractTest {
             assertTrue("@mipmap/ic_launcher_foreground" in xml)
             assertTrue("@mipmap/ic_launcher_monochrome" in xml)
         }
-        assertTrue("#1F0B25" in File(res, "values/ic_launcher_background.xml").readText())
+        assertTrue("#006A4E" in File(res, "values/ic_launcher_background.xml").readText())
 
         for ((density, size) in layerSizes) {
             assertLayer(File(res, "mipmap-$density/ic_launcher_foreground.png"), size)

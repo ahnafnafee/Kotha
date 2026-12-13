@@ -1,4 +1,4 @@
-# How SwiftFloris learns and ranks predictions
+# How Kotha learns and ranks predictions
 
 [Migration](SwiftKeyMigration.md) · **Prediction models** · [Multilingual typing](MultilingualTyping.md) · [Backup and recovery](LearningBackup.md) · [Keyboard, lighting and audio](KeyboardExperience.md) · [Verification](MigrationVerification.md)
 

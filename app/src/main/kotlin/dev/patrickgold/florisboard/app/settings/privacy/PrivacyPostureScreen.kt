@@ -96,12 +96,9 @@ fun PrivacyPostureScreen() = FlorisScreen {
     val systemDictionaryEnabled by prefs.dictionary.enableSystemUserDictionary.collectAsState()
     val florisDictionaryEnabled by prefs.dictionary.enableFlorisUserDictionary.collectAsState()
     val addonSigningPins by prefs.addon.signingCertPins.collectAsState()
-    val mcpSigningPins by prefs.mcp.signingCertPins.collectAsState()
-    val mcpDisabledDaemons by prefs.mcp.disabledDaemonPackages.collectAsState()
     val perAppKeyboardProfiles by prefs.privacy.perAppKeyboardProfiles.collectAsState()
     val smartComposeConsent by prefs.privacy.smartComposeConsent.collectAsState()
     val translationConsent by prefs.privacy.translationConsent.collectAsState()
-    val mcpConsent by prefs.privacy.mcpConsent.collectAsState()
     val externalAutomationEnabled by prefs.privacy.externalAutomationEnabled.collectAsState()
 
     val declaredInternetPermission = remember(context) {
@@ -146,7 +143,6 @@ fun PrivacyPostureScreen() = FlorisScreen {
         smartbarSharedActionsExpandWithAnimation = smartbarSharedActionsExpandWithAnimation,
         smartComposeConsent = smartComposeConsent,
         translationConsent = translationConsent,
-        mcpConsent = mcpConsent,
         externalAutomationEnabled = externalAutomationEnabled,
     )
     val simpleModeActive = PrivacyPosturePolicy.isSimpleModeActive(currentProfileValues)
@@ -268,11 +264,8 @@ fun PrivacyPostureScreen() = FlorisScreen {
                 title = stringRes(R.string.settings__privacy_posture__addons_title),
                 summary = addonPermissionSummary(
                     addonPins = addonSigningPins,
-                    mcpPins = mcpSigningPins,
-                    disabledDaemons = mcpDisabledDaemons,
                     smartComposeConsent = smartComposeConsent,
                     translationConsent = translationConsent,
-                    mcpConsent = mcpConsent,
                 ),
                 onClick = { navController.navigate(Routes.Settings.Addons) },
             )
@@ -337,9 +330,8 @@ fun PrivacyPostureScreen() = FlorisScreen {
                         context = context,
                         hasInternet = declaredInternetPermission,
                         addonPinCount = countNonBlankLines(addonSigningPins),
-                        mcpPinCount = countNonBlankLines(mcpSigningPins),
                     )
-                    val clip = android.content.ClipData.newPlainText("SwiftFloris privacy proof", proof)
+                    val clip = android.content.ClipData.newPlainText("Kotha privacy proof", proof)
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(clip)
                     Toast.makeText(context, proofCopiedToast, Toast.LENGTH_SHORT).show()
@@ -431,7 +423,6 @@ private suspend fun applyProfileValues(
     prefs.smartbar.sharedActionsExpandWithAnimation.set(values.smartbarSharedActionsExpandWithAnimation)
     prefs.privacy.smartComposeConsent.set(values.smartComposeConsent)
     prefs.privacy.translationConsent.set(values.translationConsent)
-    prefs.privacy.mcpConsent.set(values.mcpConsent)
     prefs.privacy.externalAutomationEnabled.set(values.externalAutomationEnabled)
 }
 
@@ -475,25 +466,15 @@ private fun clipboardRetentionSummary(
 @Composable
 private fun addonPermissionSummary(
     addonPins: String,
-    mcpPins: String,
-    disabledDaemons: String,
     smartComposeConsent: AddonConsentState,
     translationConsent: AddonConsentState,
-    mcpConsent: AddonConsentState,
 ): String {
-    val pins = countNonBlankLines(addonPins) + countNonBlankLines(mcpPins)
-    val disabled = countNonBlankLines(disabledDaemons)
-    val granted = PrivacyPosturePolicy.grantedAddonSurfaceCount(
-        smartComposeConsent,
-        translationConsent,
-        mcpConsent,
-    )
+    val granted = PrivacyPosturePolicy.grantedAddonSurfaceCount(smartComposeConsent, translationConsent)
     return stringRes(
         R.string.settings__privacy_posture__addons_summary,
         "granted" to granted,
-        "surfaces" to 3,
-        "pins" to pins,
-        "disabled" to disabled,
+        "surfaces" to 2,
+        "pins" to countNonBlankLines(addonPins),
     )
 }
 
@@ -529,7 +510,6 @@ private fun buildPrivacyProofBundle(
     context: Context,
     hasInternet: Boolean,
     addonPinCount: Int,
-    mcpPinCount: Int,
 ): String {
     val pm = context.packageManager
     val packageName = context.packageName
@@ -545,9 +525,8 @@ private fun buildPrivacyProofBundle(
         appendLine("  \"signerSha256\": \"$fingerprint\",")
         appendLine("  \"internetPermission\": ${hasInternet},")
         appendLine("  \"addonPinCount\": $addonPinCount,")
-        appendLine("  \"mcpPinCount\": $mcpPinCount,")
-        appendLine("  \"sourceUrl\": \"https://github.com/SysAdminDoc/SwiftFloris\",")
-        appendLine("  \"reproducibleBuildUrl\": \"https://github.com/SysAdminDoc/SwiftFloris/blob/master/docs/REPRODUCIBLE_BUILDS.md\"")
+        appendLine("  \"sourceUrl\": \"https://github.com/ahnafnafee/Kotha\",")
+        appendLine("  \"reproducibleBuildUrl\": \"https://github.com/ahnafnafee/Kotha/blob/main/docs/REPRODUCIBLE_BUILDS.md\"")
         appendLine("}")
     }
 }

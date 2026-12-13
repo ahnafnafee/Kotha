@@ -428,7 +428,7 @@ private fun InstalledAddonRow(manifest: AddonManifest) {
         },
         onClick = {
             val report = AddonProvenanceReport.from(manifest)
-            val clip = ClipData.newPlainText("SwiftFloris addon provenance", report.toJson())
+            val clip = ClipData.newPlainText("Kotha addon provenance", report.toJson())
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             cm.setPrimaryClip(clip)
             Toast.makeText(context, R.string.settings__addons__provenance_copied, Toast.LENGTH_SHORT).show()

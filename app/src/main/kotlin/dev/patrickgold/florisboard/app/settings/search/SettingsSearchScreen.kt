@@ -292,7 +292,6 @@ internal fun SettingsSearchDestination.toSearchRoute(): Any? {
             Routes.Settings.UserDictionary(UserDictionaryType.FLORIS)
         SettingsSearchDestination.LEARNED_ENTRIES -> Routes.Settings.LearnedEntries
         SettingsSearchDestination.SYNC -> Routes.Settings.Sync
-        SettingsSearchDestination.MCP -> Routes.Settings.Mcp
         SettingsSearchDestination.ADDONS -> Routes.Settings.Addons
         SettingsSearchDestination.EXTENSIONS -> Routes.Ext.Home
         SettingsSearchDestination.GESTURES -> Routes.Settings.Gestures

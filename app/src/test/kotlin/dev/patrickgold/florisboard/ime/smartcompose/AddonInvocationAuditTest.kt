@@ -60,7 +60,7 @@ class AddonInvocationAuditTest : FunSpec({
 
     test("FAILED record preserves the reason string") {
         AddonInvocationAudit.record(
-            surface = AddonInvocationAudit.Surface.MCP,
+            surface = AddonInvocationAudit.Surface.TRANSLATION,
             outcome = AddonInvocationAudit.Outcome.FAILED,
             reason = "TOOL_INTERNAL_ERROR",
             timestampMillis = 2000L,
@@ -71,7 +71,7 @@ class AddonInvocationAuditTest : FunSpec({
     test("snapshotFor returns only records of the requested surface") {
         AddonInvocationAudit.record(AddonInvocationAudit.Surface.SMART_COMPOSE, AddonInvocationAudit.Outcome.ACCEPTED)
         AddonInvocationAudit.record(AddonInvocationAudit.Surface.TRANSLATION, AddonInvocationAudit.Outcome.SUPPRESSED, "no pair")
-        AddonInvocationAudit.record(AddonInvocationAudit.Surface.MCP, AddonInvocationAudit.Outcome.FAILED, "TIMEOUT")
+        AddonInvocationAudit.record(AddonInvocationAudit.Surface.TRANSLATION, AddonInvocationAudit.Outcome.FAILED, "TIMEOUT")
         AddonInvocationAudit.record(AddonInvocationAudit.Surface.SMART_COMPOSE, AddonInvocationAudit.Outcome.SUPPRESSED, "sensitive field")
 
         val smart = AddonInvocationAudit.snapshotFor(AddonInvocationAudit.Surface.SMART_COMPOSE)
@@ -95,9 +95,9 @@ class AddonInvocationAuditTest : FunSpec({
         AddonInvocationAudit.totalCount() shouldBe 0L
     }
 
-    test("subject captures the categorical identifier on MCP records (matrix #38 follow-up)") {
+    test("subject captures the categorical identifier on addon records (matrix #38 follow-up)") {
         AddonInvocationAudit.record(
-            surface = AddonInvocationAudit.Surface.MCP,
+            surface = AddonInvocationAudit.Surface.TRANSLATION,
             outcome = AddonInvocationAudit.Outcome.SUPPRESSED,
             reason = "tool calendar.next on daemon com.example.mcp disabled by user",
             subject = "com.example.mcp::calendar.next",

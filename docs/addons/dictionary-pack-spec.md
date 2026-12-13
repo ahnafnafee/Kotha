@@ -1,8 +1,8 @@
-# SwiftFloris Dictionary-Pack Addon Specification
+# Kotha Dictionary-Pack Addon Specification
 
 This document defines the exact APK + manifest +
 descriptor shape an external dictionary-pack addon must take to be enrolled
-by the SwiftFloris IME at runtime. It is the foundation that the bundled
+by the Kotha IME at runtime. It is the foundation that the bundled
 Polish (2025 baseline) addon: and every future language pack: will follow.
 
 The contract is intentionally minimal: a dictionary pack is just an APK
@@ -21,7 +21,7 @@ filter + a descriptor JSON resource.
 
     <application
         android:hasCode="true"
-        android:label="Polish Dictionary for SwiftFloris">
+        android:label="Polish Dictionary for Kotha">
 
         <!-- Required application meta-data, all read by AddonEnumerator.snapshot(). -->
         <meta-data

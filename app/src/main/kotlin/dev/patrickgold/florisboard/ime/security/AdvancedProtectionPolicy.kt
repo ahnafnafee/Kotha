@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * SwiftFloris already holds no `INTERNET` permission, so there is no network
  * behaviour to withdraw. What remains is local retention and trust surface:
  * learning from what is typed, keeping clipboard history on disk, and letting
- * new third-party packages enrol as addons or MCP daemons. Under AAPM all
+ * new third-party packages enrol as addons. Under AAPM all
  * three are held at their safest setting regardless of the user's saved
  * preferences, and the privacy posture screen says so.
  *
@@ -63,8 +63,8 @@ object AdvancedProtectionPolicy {
         val suspendsClipboardHistoryPersistence: Boolean get() = advancedProtectionEnabled
 
         /**
-         * Refuse to enrol a package that is not already trusted. An addon or
-         * MCP daemon receives selected text, so adding one is exactly the kind
+         * Refuse to enrol a package that is not already trusted. An addon
+         * receives selected text, so adding one is exactly the kind
          * of trust decision AAPM exists to slow down. Already-enrolled packages
          * keep working; this blocks new grants, not existing ones.
          */

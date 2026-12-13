@@ -16,12 +16,6 @@
 
 package dev.patrickgold.florisboard.ime.smartcompose
 
-import dev.patrickgold.florisboard.ime.mcp.DaemonKey
-import dev.patrickgold.florisboard.ime.mcp.McpClient
-import dev.patrickgold.florisboard.ime.mcp.McpDispatchRouter
-import dev.patrickgold.florisboard.ime.mcp.McpErrorCode
-import dev.patrickgold.florisboard.ime.mcp.McpToolCallResponse
-import dev.patrickgold.florisboard.ime.mcp.ResolvedTool
 import dev.patrickgold.florisboard.ime.translate.InlineTranslator
 import dev.patrickgold.florisboard.ime.translate.TranslationRouter
 import io.kotest.core.spec.style.FunSpec
@@ -47,27 +41,6 @@ private class HubSmartComposeProvider(
     override val supportedLocales: Set<String> = setOf("en")
 }
 
-private object EmptyHubMcpClient : McpClient {
-    override fun callTool(
-        daemonKey: DaemonKey,
-        toolName: String,
-        parameterJson: String,
-        timeoutMillis: Long,
-    ) = McpToolCallResponse(
-        correlationId = "hub-test",
-        toolName = toolName,
-        errorMessage = "not used",
-        errorCode = McpErrorCode.TOOL_NOT_FOUND,
-    )
-
-    override fun nextCorrelationId(): String = "hub-test"
-}
-
-private object EmptyHubRegistry : McpDispatchRouter.RegistryView {
-    override fun findTool(daemonKey: DaemonKey, toolName: String): ResolvedTool? = null
-    override fun findToolMatches(toolName: String): List<ResolvedTool> = emptyList()
-}
-
 class NlpAddonHubTest : FunSpec({
 
     fun context() = SmartComposeContext(
@@ -79,7 +52,6 @@ class NlpAddonHubTest : FunSpec({
     fun hub(
         provider: SmartComposeProvider,
         isSmartComposeConsentGranted: () -> Boolean,
-        isMcpConsentGranted: () -> Boolean = { true },
     ) = NlpAddonHub(
         smartCompose = SmartComposeRouter(
             provider = provider,
@@ -92,13 +64,6 @@ class NlpAddonHubTest : FunSpec({
                 override fun preferredTargetLocale(): String? = null
             },
             isConsentGranted = { true },
-        ),
-        mcp = McpDispatchRouter(
-            client = EmptyHubMcpClient,
-            registryView = EmptyHubRegistry,
-            isDaemonDisabled = { false },
-            isToolDisabled = { _, _ -> false },
-            isConsentGranted = isMcpConsentGranted,
         ),
         isSmartComposeConsentGranted = isSmartComposeConsentGranted,
         clock = { 42L },
@@ -134,27 +99,6 @@ class NlpAddonHubTest : FunSpec({
 
         provider.calls shouldBe 0
         val record = AddonInvocationAudit.snapshot().single()
-        record.outcome shouldBe AddonInvocationAudit.Outcome.SUPPRESSED
-        record.reason shouldBe "consent required"
-    }
-
-    test("MCP consent denial is audited before registry or client access") {
-        AddonInvocationAudit.resetForTest()
-        val hub = hub(
-            provider = HubSmartComposeProvider(SmartComposeResult.NoSuggestion),
-            isSmartComposeConsentGranted = { true },
-            isMcpConsentGranted = { false },
-        )
-
-        hub.callMcpTool(
-            McpDispatchRouter.Request(
-                toolName = "calendar.next",
-                parameterJson = "{}",
-            ),
-        )
-
-        val record = AddonInvocationAudit.snapshot().single()
-        record.surface shouldBe AddonInvocationAudit.Surface.MCP
         record.outcome shouldBe AddonInvocationAudit.Outcome.SUPPRESSED
         record.reason shouldBe "consent required"
     }

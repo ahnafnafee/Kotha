@@ -1,10 +1,10 @@
 # Bengali phonetic lexicon
 
-SwiftFloris reads `app/src/main/assets/ime/bangla/phonetic.tsv` locally when a bilingual typing mode starts. The app needs no network connection, additional dictionary installation or native transliteration library. The Latin layout feeds a Kotlin transliterator and the same lookup table supplies spelling suggestions, including informal forms that omit vowels. An early set of common words works while the table loads.
+Kotha reads `app/src/main/assets/ime/bangla/phonetic.tsv` locally when a bilingual typing mode starts. The app needs no network connection, additional dictionary installation or native transliteration library. The Latin layout feeds a Kotlin transliterator and the same lookup table supplies spelling suggestions, including informal forms that omit vowels. An early set of common words works while the table loads.
 
 ## Rebuilding the asset
 
-Use a JDK, the Kotlin command-line compiler and a local checkout of [WM Keyboard at 024e6d7](https://github.com/wasi-master/wmkeyboard/tree/024e6d7693f5d2c4ce6e51360a04264923c9a786) alongside SwiftFloris. From the SwiftFloris project root run the following PowerShell commands.
+Use a JDK, the Kotlin command-line compiler and a local checkout of [WM Keyboard at 024e6d7](https://github.com/wasi-master/wmkeyboard/tree/024e6d7693f5d2c4ce6e51360a04264923c9a786) alongside Kotha. From the Kotha project root run the following PowerShell commands.
 
 ```powershell
 $src = "app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/wm"

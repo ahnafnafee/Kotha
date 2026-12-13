@@ -30,7 +30,7 @@ class AppPrefsPartitionTest : FunSpec({
     test("partition keeps app preference keys, types, and defaults stable") {
         val rows = FlorisPreferenceModelImpl().toGoldenRows()
 
-        rows shouldHaveSize 225
+        rows shouldHaveSize 221
         rows shouldBe EXPECTED_APP_PREFS_GOLDEN.trimIndent().lines()
     }
 
@@ -254,16 +254,12 @@ localization__follow_app_language_hints	b	true
 localization__per_app_subtype_memory	s	{}
 localization__remember_subtype_per_app_enabled	b	false
 localization__subtypes	s	[]
-mcp__disabled_daemon_packages	s	<empty>
-mcp__disabled_tools	s	<empty>
-mcp__signing_cert_pins	s	<empty>
 other__accent_color	s	0000000000000010
 other__settings_language	s	auto
 other__settings_theme	s	AUTO
 other__show_app_icon	b	true
 physical_keyboard__show_on_screen_keyboard	b	false
 physical_keyboard__show_smartbar_only	b	true
-privacy__addon_consent_mcp	s	NEEDS_PROMPT
 privacy__addon_consent_smart_compose	s	NEEDS_PROMPT
 privacy__addon_consent_translation	s	NEEDS_PROMPT
 privacy__external_automation_enabled	b	false
