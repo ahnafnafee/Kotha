@@ -34,6 +34,22 @@ internal object EditorCompatibilityPolicy {
         val allowsComposing: Boolean,
     )
 
+    // Instagram can use a multiline auto-completing editor for mentions while still
+    // presenting a normal chat return key. Keep the exception out of login and search.
+    fun isInstagramComposer(info: FlorisEditorInfo): Boolean {
+        val pkg = info.packageName ?: return false
+        if (pkg != "com.instagram.android" && pkg != "com.instagram.lite" &&
+            !pkg.startsWith("com.instagram.android.")) return false
+        val attr = info.inputAttributes
+        if (attr.type != InputAttributes.Type.TEXT || info.imeOptions.action == ImeOptions.Action.SEARCH) return false
+        return when (attr.variation) {
+            InputAttributes.Variation.SHORT_MESSAGE, InputAttributes.Variation.LONG_MESSAGE -> true
+            InputAttributes.Variation.NORMAL -> attr.flagTextMultiLine || attr.flagTextImeMultiLine ||
+                info.imeOptions.flagNoEnterAction
+            else -> false
+        }
+    }
+
     fun snapshot(editorInfo: FlorisEditorInfo): Snapshot {
         val attributes = editorInfo.inputAttributes
         val keyVariation = when (attributes.type) {
@@ -58,13 +74,12 @@ internal object EditorCompatibilityPolicy {
             else -> KeyVariation.NORMAL
         }
 
-        // Only text editors can provide a composing/suggestion contract. A
-        // password field is a hard stop, while AUTO_COMPLETE and NO_SUGGESTIONS
-        // explicitly assign completion/suggestion responsibility to the host.
+        // Keep host-managed completion everywhere except the Instagram composer.
+        // Private fields never receive the exception. Per-app preferences still apply.
         val allowsImeSuggestions = attributes.type == InputAttributes.Type.TEXT &&
             keyVariation != KeyVariation.PASSWORD &&
-            !attributes.flagTextAutoComplete &&
-            !attributes.flagTextNoSuggestions
+            ((!attributes.flagTextAutoComplete && !attributes.flagTextNoSuggestions) ||
+                (!editorInfo.imeOptions.flagNoPersonalizedLearning && isInstagramComposer(editorInfo)))
 
         return Snapshot(
             keyVariation = keyVariation,

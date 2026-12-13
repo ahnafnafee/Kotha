@@ -17,12 +17,46 @@
 package dev.patrickgold.florisboard.ime.editor
 
 import android.text.InputType
+import dev.patrickgold.florisboard.ime.keyboard.EnterKeyPolicy
 import android.view.inputmethod.EditorInfo
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class EditorCompatibilityPolicyTest : FunSpec({
+    test("Instagram multiline chat keeps predictions and the emoji shortcut with host completion") {
+        for (pkg in listOf("com.instagram.android", "com.instagram.lite", "com.instagram.android.beta")) {
+            for (flags in listOf(InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+                InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)) {
+                val info = FlorisEditorInfo.wrap(EditorInfo().apply {
+                    packageName = pkg
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or flags
+                    imeOptions = EditorInfo.IME_ACTION_SEND
+                })
+                EditorCompatibilityPolicy.snapshot(info).allowsImeSuggestions shouldBe true
+                EditorCompatibilityPolicy.snapshot(info).allowsComposing shouldBe true
+                EnterKeyPolicy.useChatEmoji(info, false) shouldBe true
+            }
+        }
+    }
+
+    test("Instagram exception excludes search, private fields, passwords and single-line send") {
+        fun field(flags: Int, options: Int) = FlorisEditorInfo.wrap(EditorInfo().apply {
+            packageName = "com.instagram.android"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or flags
+            imeOptions = options
+        })
+        val multi = InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        val send = EditorInfo.IME_ACTION_SEND
+        for (info in listOf(field(multi, EditorInfo.IME_ACTION_SEARCH), field(0, send),
+            field(multi or InputType.TYPE_TEXT_VARIATION_PASSWORD, send))) {
+            EditorCompatibilityPolicy.snapshot(info).allowsImeSuggestions shouldBe false
+            EnterKeyPolicy.useChatEmoji(info, false) shouldBe false
+        }
+        val privateChat = field(multi, send or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)
+        EditorCompatibilityPolicy.snapshot(privateChat).allowsImeSuggestions shouldBe false
+    }
+
     test("plain and rich text editors keep the IME composing contract") {
         listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT,

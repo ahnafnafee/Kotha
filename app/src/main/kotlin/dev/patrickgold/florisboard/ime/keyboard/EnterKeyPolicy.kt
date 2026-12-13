@@ -16,9 +16,18 @@
 
 package dev.patrickgold.florisboard.ime.keyboard
 
+import dev.patrickgold.florisboard.ime.editor.EditorCompatibilityPolicy
+import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.editor.ImeOptions
 
 internal object EnterKeyPolicy {
+    fun useChatEmoji(info: FlorisEditorInfo, chatField: Boolean): Boolean {
+        val instagram = EditorCompatibilityPolicy.isInstagramComposer(info)
+        // Match the return glyph chosen by ComputingEvaluator for multiline editors.
+        if (instagram && info.inputAttributes.flagTextMultiLine) return true
+        return useChatEmoji(info.packageName, chatField || instagram, info.imeOptions.action, info.imeOptions.flagNoEnterAction)
+    }
+
     fun useChatEmoji(packageName: String?, chatField: Boolean, action: ImeOptions.Action, noEnterAction: Boolean): Boolean {
         val chat = chatField || packageName == "com.facebook.orca" || packageName == "com.instagram.android" ||
             packageName == "com.facebook.mlite" || packageName == "com.instagram.lite"

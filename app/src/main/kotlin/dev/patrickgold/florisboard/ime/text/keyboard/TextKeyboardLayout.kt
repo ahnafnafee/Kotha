@@ -1170,7 +1170,7 @@ private class TextKeyboardLayoutController(
                             val enter = key.chatEnter
                             if (enter != null) {
                                 inputFeedbackController?.keyLongPress(key.computedData)
-                                inputEventDispatcher.sendDownUp(enter)
+                                keyboardManager.handleChatNewline()
                             }
                             enter != null
                         }

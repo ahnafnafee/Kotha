@@ -327,12 +327,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             )
             val chatEmoji = prefs.emoji.replaceChatEnter.get() && mode == KeyboardMode.CHARACTERS &&
                 state.keyVariation != KeyVariation.PASSWORD && textEntry.session.value == null &&
-                EnterKeyPolicy.useChatEmoji(
-                    editorInfo.packageName,
-                    SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT,
-                    editorInfo.imeOptions.action,
-                    editorInfo.imeOptions.flagNoEnterAction,
-                )
+                EnterKeyPolicy.useChatEmoji(editorInfo, SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT)
             for (key in computedKeyboard.keys()) {
                 key.compute(computingEvaluator, chatEmoji)
                 key.computeLabelsAndDrawables(computingEvaluator)
@@ -1033,7 +1028,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     /**
      * Handles a [KeyCode.ENTER] event.
      */
-    private fun handleEnter() {
+    private fun handleEnter(forceNewline: Boolean = false) {
         // Enter ends the word under the cursor like space does, so the last word of a message
         // or line is learned too.
         val typedWordBeforeEnter = editorInstance.activeContent.currentWordText
@@ -1046,13 +1041,16 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (editorInstance.tryPerformEnterCommitRaw()) {
             return
         }
-        when (val action = enterEditorAction()) {
+        when (val action = if (forceNewline) null else enterEditorAction()) {
             null -> editorInstance.performEnter()
             else -> editorInstance.performEnterAction(action)
         }
         // A new line or a sent message starts a new sentence.
         resetLearnChain()
     }
+
+    // Holding the emoji key promises a line break even if the editor advertises Send.
+    internal fun handleChatNewline() = handleEnter(forceNewline = true)
 
     /** The action Enter runs in the current field, or null when it types a newline. */
     private fun enterEditorAction(): ImeOptions.Action? {
