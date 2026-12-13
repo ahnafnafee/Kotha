@@ -379,7 +379,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                         (' ' !in choice || trigramStore.rejectionPenalty(prevWord, first, choice.substringAfter(' '), locale) == 0.0)
                 }.take(maxCandidateCount).mapIndexed { i, word ->
                     WordSuggestionCandidate(
-                        text = applySentenceCase(word, before),
+                        text = applySentenceCase(word, before, subtype.primaryLocale.language),
                         confidence = 0.90 / (i + 1),
                         isEligibleForAutoCommit = false,
                         isEligibleForUserRemoval = true,
@@ -413,7 +413,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 ).firstOrNull() ?: return@mapNotNull null
                 Triple(first, second, score)
             }.maxByOrNull { it.third }?.let { (first, second) ->
-                "$first ${applySentenceCase(second, first)}"
+                "$first ${applySentenceCase(second, first, subtype.primaryLocale.language)}"
             }
         } else null
         val seen = HashSet<String>(maxCandidateCount * 3)
@@ -477,7 +477,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
         return merged.sortedByDescending { (_, confidence) -> confidence }.map { (word, confidence) ->
             WordSuggestionCandidate(
-                text = applySentenceCase(word, before),
+                text = applySentenceCase(word, before, subtype.primaryLocale.language),
                 confidence = confidence,
                 isEligibleForAutoCommit = false,
                 isEligibleForUserRemoval = nextWordContext != null,
@@ -488,19 +488,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
     }
 
-    private fun applySentenceCase(word: String, textBeforeCursor: String): String {
-        if (word.isEmpty()) return word
-        if (word.equals("i", ignoreCase = true)) return "I"
-        if (word.startsWith("i'", ignoreCase = true)) {
-            return "I" + word.drop(1)
-        }
-        val isSentenceStart = textBeforeCursor.isBlank() ||
-            textBeforeCursor.trimEnd().lastOrNull()?.let { it == '.' || it == '!' || it == '?' || it == '\n' } == true
-        return if (isSentenceStart) {
-            word.replaceFirstChar { it.uppercaseChar() }
-        } else {
-            word
-        }
+    private suspend fun applySentenceCase(word: String, textBeforeCursor: String, language: String): String {
+        val dict = dictionaryStore.dictionaryForLanguage(language)
+        return SentenceCase.apply(word, textBeforeCursor) { dict.contains(it) }
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
