@@ -79,7 +79,9 @@ fun PopupBaseBox(
             SnyggIcon(
                 elementName = FlorisImeUi.KeyPopupExtendedIndicator.elementName,
                 attributes = attributes,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                // Center the hint in the gap between the preview and the key.
+                modifier = Modifier.align(Alignment.Center)
+                    .size(key.visibleBounds.height.toDp() * 0.36f),
                 imageVector = Icons.Default.MoreHoriz,
             )
         }

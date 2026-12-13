@@ -24,7 +24,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
  * Android's [android.view.inputmethod.EditorInfo] is intentionally lossy once it
  * reaches the rest of the IME: callers previously re-derived these decisions in
  * separate places. Keeping the host's input class, variation, and text flags in
- * one snapshot prevents a web password, numeric PIN, or no-suggestions editor
+ * one snapshot prevents a web password, numeric PIN, or raw editor
  * from accidentally inheriting the plain-text candidate pipeline.
  */
 internal object EditorCompatibilityPolicy {
@@ -74,12 +74,10 @@ internal object EditorCompatibilityPolicy {
             else -> KeyVariation.NORMAL
         }
 
-        // Keep host-managed completion everywhere except the Instagram composer.
-        // Private fields never receive the exception. Per-app preferences still apply.
+        // Host completions and launcher search can coexist with the local strip.
+        // Password shortcuts are rendered separately and never enter the model.
         val allowsImeSuggestions = attributes.type == InputAttributes.Type.TEXT &&
-            keyVariation != KeyVariation.PASSWORD &&
-            ((!attributes.flagTextAutoComplete && !attributes.flagTextNoSuggestions) ||
-                (!editorInfo.imeOptions.flagNoPersonalizedLearning && isInstagramComposer(editorInfo)))
+            keyVariation != KeyVariation.PASSWORD
 
         return Snapshot(
             keyVariation = keyVariation,

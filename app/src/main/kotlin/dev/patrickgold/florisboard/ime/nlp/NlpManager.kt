@@ -257,7 +257,7 @@ class NlpManager(
      * corrections off there. It used to turn only composing off, so the strip
      * kept suggesting and a space still corrected the word.
      */
-    private fun wordSuggestionsEnabled(): Boolean {
+    internal fun wordSuggestionsEnabled(): Boolean {
         val globalEnabled = prefs.suggestion.enabled.get()
         if (!globalEnabled) return false
         val rawJson = prefs.privacy.perAppKeyboardProfiles.get()

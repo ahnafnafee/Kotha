@@ -66,6 +66,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import dev.patrickgold.florisboard.FlorisImeService
+import dev.patrickgold.florisboard.editorInstance
+import dev.patrickgold.florisboard.ime.editor.EditorCompatibilityPolicy
+import dev.patrickgold.florisboard.ime.editor.InputAttributes
+import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
+import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -101,6 +106,11 @@ val CandidatesRowScrollbarHeight = 2.dp
  */
 internal const val CandidateTextShrinkToFitMinScale = 0.5f
 
+// Display only. These are never offered to autocorrect, learning or space-to-accept.
+private val starterWords = listOf("the", "I", "you").map {
+    WordSuggestionCandidate(it, isEligibleForUserRemoval = false)
+}
+
 @Composable
 fun CandidatesRow(modifier: Modifier = Modifier) {
     // Macrobenchmark's section for this body. It ends below, or when Compose abandons a composition that threw.
@@ -118,7 +128,18 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
     val subtypeManager by context.subtypeManager()
 
     val displayMode by prefs.suggestion.displayMode.collectAsState()
-    val candidates by nlpManager.activeCandidatesFlow.collectAsState()
+    val editor by context.editorInstance()
+    val info by editor.activeInfoFlow.collectAsState()
+    val liveCandidates by nlpManager.activeCandidatesFlow.collectAsState()
+    val password = EditorCompatibilityPolicy.snapshot(info).keyVariation == KeyVariation.PASSWORD
+    val suggestionsEnabled by prefs.suggestion.enabled.collectAsState()
+    val candidates = when {
+        !password && liveCandidates.isNotEmpty() -> liveCandidates
+        info.inputAttributes.type == InputAttributes.Type.TEXT &&
+            keyboardManager.activeState.keyboardMode == KeyboardMode.CHARACTERS &&
+            suggestionsEnabled && nlpManager.wordSuggestionsEnabled() -> starterWords
+        else -> emptyList()
+    }
     val longPressDelay by prefs.keyboard.longPressDelay.collectAsState()
 
     // ROADMAP Â§7 Next-3.4 â€” long-press a suggestion to surface an in-strip
@@ -145,7 +166,13 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                 // every content change), so a stale slot index must be a no-op,
                 // not an IndexOutOfBoundsException inside a click handler.
                 candidates.getOrNull(n)?.let { live ->
-                    keyboardManager.commitCandidate(live)
+                    if (password && candidates === starterWords) {
+                        if (editor.activeInfo === info) {
+                            FlorisImeService.currentInputConnection()?.commitText(live.text, 1)
+                        }
+                    } else if (!password && editor.activeInfo === info) {
+                        keyboardManager.commitCandidate(live)
+                    }
                 }
             },
             onCandidateLongPress = { n ->

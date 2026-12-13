@@ -26,6 +26,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -140,6 +142,9 @@ fun MediaInputLayout(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
+            // The button style reserves horizontal padding for ABC and backspace.
+            // Keep the two square tabs centered at toolbar scale inside that padding.
+            val tabIcon = Modifier.requiredSize(minOf(24.dp, FlorisImeSizing.keyboardRowBaseHeight * 0.4f))
             MediaModeButton(
                 active = activeMode == MediaPanelMode.EMOJI,
                 description = stringRes(R.string.media__tab__emojis),
@@ -148,7 +153,7 @@ fun MediaInputLayout(
                     .aspectRatio(1f),
                 onClick = { activeMode = MediaPanelMode.EMOJI },
             ) {
-                Icon(imageVector = Icons.Default.EmojiEmotions, contentDescription = null)
+                Icon(modifier = tabIcon, imageVector = Icons.Default.EmojiEmotions, contentDescription = null)
             }
             MediaModeButton(
                 active = activeMode == MediaPanelMode.STICKERS,
@@ -158,7 +163,7 @@ fun MediaInputLayout(
                     .aspectRatio(1f),
                 onClick = { activeMode = MediaPanelMode.STICKERS },
             ) {
-                Icon(imageVector = Icons.Default.Image, contentDescription = null)
+                Icon(modifier = tabIcon, imageVector = Icons.Default.Image, contentDescription = null)
             }
             Spacer(modifier = Modifier.weight(1f))
             KeyboardLikeButton(

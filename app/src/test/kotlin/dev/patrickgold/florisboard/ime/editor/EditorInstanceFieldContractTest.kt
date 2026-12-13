@@ -64,7 +64,7 @@ class EditorInstanceFieldContractTest {
     }
 
     @Test
-    fun startInputWithoutAnInputViewTurnsComposingOffForANoSuggestionsField() {
+    fun startInputWithoutAnInputViewKeepsComposingForANoSuggestionsField() {
         val editor = EditorInstance(context)
         val keyboardManager by context.keyboardManager()
         keyboardManager.activeState.isComposingEnabled = true
@@ -76,7 +76,7 @@ class EditorInstanceFieldContractTest {
             ),
         )
 
-        assertFalse(keyboardManager.activeState.isComposingEnabled)
+        assertTrue(keyboardManager.activeState.isComposingEnabled)
         assertEquals(KeyVariation.URI, keyboardManager.activeState.keyVariation)
     }
 

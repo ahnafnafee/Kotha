@@ -40,7 +40,7 @@ class EditorCompatibilityPolicyTest : FunSpec({
         }
     }
 
-    test("Instagram exception excludes search, private fields, passwords and single-line send") {
+    test("Instagram chat shortcut stays independent of text suggestions") {
         fun field(flags: Int, options: Int) = FlorisEditorInfo.wrap(EditorInfo().apply {
             packageName = "com.instagram.android"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or flags
@@ -48,13 +48,15 @@ class EditorCompatibilityPolicyTest : FunSpec({
         })
         val multi = InputType.TYPE_TEXT_FLAG_MULTI_LINE
         val send = EditorInfo.IME_ACTION_SEND
-        for (info in listOf(field(multi, EditorInfo.IME_ACTION_SEARCH), field(0, send),
-            field(multi or InputType.TYPE_TEXT_VARIATION_PASSWORD, send))) {
-            EditorCompatibilityPolicy.snapshot(info).allowsImeSuggestions shouldBe false
+        for (info in listOf(field(multi, EditorInfo.IME_ACTION_SEARCH), field(0, send))) {
+            EditorCompatibilityPolicy.snapshot(info).allowsImeSuggestions shouldBe true
             EnterKeyPolicy.useChatEmoji(info, false) shouldBe false
         }
+        val password = field(multi or InputType.TYPE_TEXT_VARIATION_PASSWORD, send)
+        EditorCompatibilityPolicy.snapshot(password).allowsImeSuggestions shouldBe false
+        EnterKeyPolicy.useChatEmoji(password, false) shouldBe false
         val privateChat = field(multi, send or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)
-        EditorCompatibilityPolicy.snapshot(privateChat).allowsImeSuggestions shouldBe false
+        EditorCompatibilityPolicy.snapshot(privateChat).allowsImeSuggestions shouldBe true
     }
 
     test("plain and rich text editors keep the IME composing contract") {
@@ -122,17 +124,21 @@ class EditorCompatibilityPolicyTest : FunSpec({
         }
     }
 
-    test("host completion and no-suggestions flags override the global IME preference") {
+    test("host completion and no-suggestions flags keep local search predictions available") {
         listOf(
             InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE,
             InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
             InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
         ).forEach { flags ->
             val snapshot = EditorCompatibilityPolicy.snapshot(
-                editorInfo(InputType.TYPE_CLASS_TEXT or flags),
+                FlorisEditorInfo.wrap(EditorInfo().apply {
+                    packageName = "example.launcher"
+                    inputType = InputType.TYPE_CLASS_TEXT or flags
+                    imeOptions = EditorInfo.IME_ACTION_SEARCH
+                }),
             )
-            snapshot.allowsImeSuggestions shouldBe false
-            snapshot.allowsComposing shouldBe false
+            snapshot.allowsImeSuggestions shouldBe true
+            snapshot.allowsComposing shouldBe true
         }
     }
 

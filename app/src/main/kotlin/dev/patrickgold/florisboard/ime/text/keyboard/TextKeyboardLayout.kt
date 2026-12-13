@@ -189,7 +189,6 @@ fun TextKeyboardLayout(
 
     val carbon = dev.patrickgold.florisboard.ime.theme.isCarbonTheme() && !evaluator.state.isIncognitoMode
     val controller = remember { TextKeyboardLayoutController(context) }.also {
-        it.carbonKeys = carbon
         it.keyboard = keyboard
         if (glideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
             val keys = keyboard.keys().asSequence().toList()
@@ -865,9 +864,7 @@ private class TextKeyboardLayoutController(
 
     private val inputEventDispatcher get() = keyboardManager.inputEventDispatcher
     private val inputFeedbackController get() = FlorisImeService.inputFeedbackController()
-    private val keyHintConfiguration = prefs.keyboard.keyHintConfiguration()
     private val pointerMap: PointerMap<TouchPointer> = PointerMap { TouchPointer() }
-    var carbonKeys = false
     lateinit var popupUiController: PopupUiController
 
     fun performAccessibilityClick(key: TextKey): Boolean {
@@ -1191,7 +1188,7 @@ private class TextKeyboardLayoutController(
                         }
                         else -> {
                             if (popupUiController.isSuitableForPopups(key) && key.computedPopups.getPopupKeys(
-                                    keyHintConfiguration
+                                    popupUiController.keyHintConfiguration
                                 ).isNotEmpty()
                             ) {
                                 popupUiController.extend(key, size)
@@ -1204,7 +1201,7 @@ private class TextKeyboardLayoutController(
                     }
                 },
             )
-            if (!carbonKeys && prefs.keyboard.popupEnabled.get() && popupUiController.isSuitableForPopups(key)) {
+            if (prefs.keyboard.popupEnabled.get() && popupUiController.isSuitableForPopups(key)) {
                 popupUiController.show(key)
             }
             inputFeedbackController?.keyPress(key.computedData)
