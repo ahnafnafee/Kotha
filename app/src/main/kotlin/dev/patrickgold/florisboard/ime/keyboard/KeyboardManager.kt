@@ -114,6 +114,9 @@ import org.florisboard.lib.android.systemService
 import org.florisboard.lib.kotlin.collectIn
 import org.florisboard.lib.kotlin.collectLatestIn
 
+// The chat Enter stays an emoji key on the symbol pages too, not just on letters.
+private val ChatEmojiModes = setOf(KeyboardMode.CHARACTERS, KeyboardMode.SYMBOLS, KeyboardMode.SYMBOLS2)
+
 class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private val prefs by FlorisPreferenceStore
     private val appContext by context.appContext()
@@ -329,7 +332,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 state = state,
                 subtype = subtype,
             )
-            val chatEmoji = prefs.emoji.replaceChatEnter.get() && mode == KeyboardMode.CHARACTERS &&
+            val chatEmoji = prefs.emoji.replaceChatEnter.get() && mode in ChatEmojiModes &&
                 state.keyVariation != KeyVariation.PASSWORD && textEntry.session.value == null &&
                 EnterKeyPolicy.useChatEmoji(editorInfo, SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT)
             for (key in computedKeyboard.keys()) {
