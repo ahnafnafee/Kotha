@@ -68,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -404,7 +405,7 @@ fun EmojiPaletteView(
             SnyggIcon(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
-                    .size(ButtonDefaults.IconSize),
+                    .imeActionIcon(fallback = ButtonDefaults.IconSize),
                 imageVector = Icons.Outlined.Search,
             )
             InKeyboardTextField(
@@ -439,7 +440,7 @@ fun EmojiPaletteView(
                     contentAlignment = Alignment.Center,
                 ) {
                     SnyggIcon(
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.imeActionIcon(fallback = ButtonDefaults.IconSize),
                         imageVector = Icons.Outlined.Close,
                     )
                 }
@@ -491,7 +492,7 @@ fun EmojiPaletteView(
                     icon = { SnyggIcon(
                         elementName = FlorisImeUi.MediaEmojiTab.elementName,
                         selector = if (activeCategory == category) SnyggSelector.FOCUS else SnyggSelector.NONE,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                        modifier = Modifier.imeActionIcon(fallback = ButtonDefaults.IconSize),
                         imageVector = category.icon(),
                     ) },
                 )
@@ -926,7 +927,7 @@ private fun EmojiVariationsPopup(
                         .height(emojiKeyHeight),
                 ) {
                     SnyggIcon(
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center).imeActionIcon(),
                         imageVector = Icons.Outlined.Edit,
                     )
                 }
@@ -949,7 +950,7 @@ private fun EmojiVariationsPopup(
                         .height(emojiKeyHeight),
                 ) {
                     SnyggIcon(
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center).imeActionIcon(),
                         imageVector = Icons.Outlined.Add,
                     )
                 }
@@ -1036,7 +1037,7 @@ private fun EmojiHistoryPopup(
                 .height(emojiKeyHeight),
         ) {
             SnyggIcon(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.Center).imeActionIcon(),
                 imageVector = icon,
             )
         }

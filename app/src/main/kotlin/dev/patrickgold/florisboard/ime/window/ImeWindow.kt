@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -445,6 +446,7 @@ private fun BoxScope.OneHandedPanel(spec: ImeWindowSpec.Fixed) {
                     },
                 ) {
                     SnyggIcon(
+                        modifier = Modifier.imeActionIcon(),
                         attributes = attributes,
                         imageVector = drawableRes(R.drawable.ic_zoom_out_map),
                     )
@@ -458,11 +460,13 @@ private fun BoxScope.OneHandedPanel(spec: ImeWindowSpec.Fixed) {
                 ) {
                     if (spec.props.paddingLeft > spec.props.paddingRight) {
                         SnyggIcon(
+                            modifier = Modifier.imeActionIcon(),
                             imageVector = drawableRes(R.drawable.ic_chevron_left),
                             attributes = attributes,
                         )
                     } else {
                         SnyggIcon(
+                            modifier = Modifier.imeActionIcon(),
                             attributes = attributes,
                             imageVector = drawableRes(R.drawable.ic_chevron_right),
                         )
@@ -476,6 +480,7 @@ private fun BoxScope.OneHandedPanel(spec: ImeWindowSpec.Fixed) {
                     },
                 ) {
                     SnyggIcon(
+                        modifier = Modifier.imeActionIcon(),
                         imageVector = drawableRes(R.drawable.ic_resize),
                         attributes = attributes,
                     )

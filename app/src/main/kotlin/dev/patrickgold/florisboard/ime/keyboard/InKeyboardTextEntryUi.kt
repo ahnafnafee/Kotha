@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,6 +90,7 @@ fun InKeyboardTextEntryBar(
             onClick = onCancel,
         ) {
             SnyggIcon(
+                modifier = Modifier.imeActionIcon(),
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringRes(R.string.action__back),
             )
@@ -135,6 +137,7 @@ fun InKeyboardTextEntryBar(
                 onClick = onClear,
             ) {
                 SnyggIcon(
+                    modifier = Modifier.imeActionIcon(),
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringRes(R.string.text_entry__clear),
                 )
@@ -146,6 +149,7 @@ fun InKeyboardTextEntryBar(
             onClick = onDone,
         ) {
             SnyggIcon(
+                modifier = Modifier.imeActionIcon(),
                 imageVector = Icons.Default.Check,
                 contentDescription = stringRes(R.string.action__done),
             )

@@ -154,6 +154,7 @@ fun ProvideSnyggTheme(
     assetResolver: SnyggAssetResolver = SnyggDefaultAssetResolver,
     rootAttributes: SnyggQueryAttributes = emptyMap(),
     materialYouFlags: MaterialYouFlags = MaterialYouFlags(),
+    darkSchemeTransform: ((ColorScheme) -> ColorScheme)? = null,
     content: @Composable () -> Unit,
 ) {
     val (colorPalette, contrastLevel, specVersion) = materialYouFlags
@@ -202,7 +203,9 @@ fun ProvideSnyggTheme(
     CompositionLocalProvider(
         LocalSnyggTheme provides snyggTheme,
         LocalSnyggDynamicLightColorScheme provides lightScheme,
-        LocalSnyggDynamicDarkColorScheme provides darkScheme,
+        LocalSnyggDynamicDarkColorScheme provides remember(darkScheme, darkSchemeTransform) {
+            darkSchemeTransform?.invoke(darkScheme) ?: darkScheme
+        },
         LocalSnyggFontSizeMultiplier provides fontSizeMultiplier,
         LocalSnyggAssetResolver provides assetResolver,
         LocalSnyggPreloadedCustomFontFamilies provides customFontFamilies,

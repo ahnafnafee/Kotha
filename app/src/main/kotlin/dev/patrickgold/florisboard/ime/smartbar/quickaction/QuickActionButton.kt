@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -68,7 +69,7 @@ fun QuickActionButton(
     evaluator: ComputingEvaluator,
     modifier: Modifier = Modifier,
     type: QuickActionBarType = QuickActionBarType.INTERACTIVE_BUTTON,
-    iconModifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier.imeActionIcon(),
 ) {
     val context = LocalContext.current
     val inputFeedbackController = LocalInputFeedbackController.current

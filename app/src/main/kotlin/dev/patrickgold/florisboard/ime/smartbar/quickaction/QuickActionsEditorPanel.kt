@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -259,6 +260,7 @@ fun QuickActionsEditorPanel() {
                     },
                 ) {
                     SnyggIcon(
+                        modifier = Modifier.imeActionIcon(),
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     )
                 }

@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -217,7 +218,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 arrowIcon
             }
             SnyggIcon(
-                modifier = Modifier.rotate(if (incognitoDisplayMode.value == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD) rotation else 0f),
+                modifier = Modifier.imeActionIcon().rotate(if (incognitoDisplayMode.value == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD) rotation else 0f),
                 imageVector = icon,
             )
         }
@@ -288,7 +289,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
             // Expanded icon
             SnyggIcon(
                 FlorisImeUi.SmartbarExtendedActionsToggle.elementName,
-                modifier = Modifier
+                modifier = Modifier.imeActionIcon()
                     .alpha(alpha)
                     .rotate(rotation),
                 imageVector = if (fluent) Icons.Default.KeyboardArrowUp else Icons.Default.UnfoldLess,
@@ -296,7 +297,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
             // Not expanded icon
             SnyggIcon(
                 FlorisImeUi.SmartbarExtendedActionsToggle.elementName,
-                modifier = Modifier
+                modifier = Modifier.imeActionIcon()
                     .alpha(1f - alpha)
                     .rotate(rotation - 180f),
                 imageVector = if (fluent) Icons.Default.KeyboardArrowUp else Icons.Default.UnfoldMore,

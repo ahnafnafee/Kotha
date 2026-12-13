@@ -20,8 +20,6 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import dev.patrickgold.florisboard.ime.theme.isFluentTheme
 import androidx.compose.runtime.SideEffect
@@ -30,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -121,7 +120,7 @@ fun QuickActionsRow(
                 QuickActionButton(ToggleOverflowPanelAction, evaluator)
             }
             // Measure the full vector viewport inside the theme clip, including on short rows.
-            val iconModifier = if (fluent) Modifier.size(minOf(24.dp, height * 0.5f)) else Modifier
+            val iconModifier = Modifier.imeActionIcon(height = height)
             for (action in visibleActions) {
                 QuickActionButton(action, evaluator, iconModifier = iconModifier)
             }

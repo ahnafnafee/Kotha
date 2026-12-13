@@ -76,7 +76,10 @@ fun FlorisImeTheme(content: @Composable () -> Unit) {
                 assetResolver = assetResolver,
                 rootAttributes = attributes,
                 content = content,
-                materialYouFlags = activeThemeInfo.config.materialYouFlags
+                materialYouFlags = activeThemeInfo.config.materialYouFlags,
+                darkSchemeTransform = if (activeThemeInfo.name.extensionId == "org.florisboard.themes.my" &&
+                    activeThemeInfo.name.componentId == "fluent_dynamic_dark"
+                ) ::fluentDarkScheme else null,
             )
         }
     }

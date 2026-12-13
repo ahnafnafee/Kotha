@@ -55,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -367,7 +368,7 @@ private fun StickerSearchRow(
         SnyggIcon(
             modifier = Modifier
                 .padding(horizontal = 8.dp)
-                .size(ButtonDefaults.IconSize),
+                .imeActionIcon(fallback = ButtonDefaults.IconSize),
             imageVector = Icons.Outlined.Search,
         )
         InKeyboardTextField(
@@ -402,7 +403,7 @@ private fun StickerSearchRow(
                 contentAlignment = Alignment.Center,
             ) {
                 SnyggIcon(
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                    modifier = Modifier.imeActionIcon(fallback = ButtonDefaults.IconSize),
                     imageVector = Icons.Outlined.Close,
                 )
             }
