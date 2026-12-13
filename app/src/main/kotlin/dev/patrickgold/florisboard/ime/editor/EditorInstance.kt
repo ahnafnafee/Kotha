@@ -348,6 +348,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     override fun commitChar(char: String): Boolean {
+        nlpManager.dismissClipboardSuggestion()
         if (typingEdit?.boundary != char) typingEdit = null
         val content = activeContent
         val normal = activeState.keyVariation == KeyVariation.NORMAL && !activeInfo.isRawInputEditor &&
@@ -516,6 +517,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      */
     fun commitGesture(text: String): Boolean {
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
+        nlpManager.dismissClipboardSuggestion()
         val isPhantomSpaceActive = phantomSpace.determine(text, forceActive = true)
         phantomSpace.setActive(showComposingRegion = true)
         return if (isPhantomSpaceActive) {

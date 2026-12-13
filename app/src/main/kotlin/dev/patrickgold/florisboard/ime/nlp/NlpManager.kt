@@ -1236,10 +1236,6 @@ class NlpManager(
                 return emptyList()
             }
             val currentItem = clipboardManager.primaryClip ?: return emptyList()
-            if (content.composingText.isNotEmpty()) {
-                dismiss(currentItem)
-                return emptyList()
-            }
             if (currentItem.type != ItemType.TEXT || currentItem.isSensitive || currentItem.text.isNullOrBlank()) {
                 return emptyList()
             }
