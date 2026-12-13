@@ -35,6 +35,7 @@ import dev.patrickgold.florisboard.ime.cjk.MixedScriptSpacing
 import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.NumericPasswordScramblePolicy
+import dev.patrickgold.florisboard.ime.nlp.AutoCommitUndoSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.EmailSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.profile.PerAppBooleanOverride
@@ -488,6 +489,27 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         if (activeState.keyVariation == KeyVariation.PASSWORD) return false
         val content = activeContent
         val selectedTextSuggestion = candidate.isTextSuggestionSelected
+        val spaced = shouldSpaceAfterCompletion(candidate, text)
+        val result = commitCompletionText(candidate, if (spaced) "$text$SPACE" else text, selectedTextSuggestion)
+        // The space is an auto-space, so punctuation typed next lands against the word.
+        if (result && spaced) autoSpace.setActive()
+        return result
+    }
+
+    /** A picked suggestion ends in a real space, as in SwiftKey and Gboard, unless one already follows. */
+    private fun shouldSpaceAfterCompletion(candidate: SuggestionCandidate, text: String): Boolean {
+        if (candidate is AutoCommitUndoSuggestionCandidate || text.last().isWhitespace()) return false
+        if (activeState.keyVariation != KeyVariation.NORMAL) return false
+        if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace) return false
+        return activeContent.textAfterSelection.firstOrNull()?.isWhitespace() != true
+    }
+
+    private fun commitCompletionText(
+        candidate: SuggestionCandidate,
+        text: String,
+        selectedTextSuggestion: Boolean,
+    ): Boolean {
+        val content = activeContent
         return if (content.composing.isValid) {
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
             super.finalizeComposingText(
