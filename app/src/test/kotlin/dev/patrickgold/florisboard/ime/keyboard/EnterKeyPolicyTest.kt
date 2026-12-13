@@ -21,6 +21,17 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class EnterKeyPolicyTest : FunSpec({
+    test("chat emoji replaces only the chat return key") {
+        for (pkg in listOf("com.facebook.orca", "com.instagram.android")) {
+            EnterKeyPolicy.useChatEmoji(pkg, false, ImeOptions.Action.NONE, false) shouldBe true
+            EnterKeyPolicy.useChatEmoji(pkg, false, ImeOptions.Action.UNSPECIFIED, false) shouldBe true
+            EnterKeyPolicy.useChatEmoji(pkg, false, ImeOptions.Action.SEND, true) shouldBe true
+            EnterKeyPolicy.useChatEmoji(pkg, false, ImeOptions.Action.SEARCH, true) shouldBe false
+            EnterKeyPolicy.useChatEmoji(pkg, false, ImeOptions.Action.SEND, false) shouldBe false
+        }
+        EnterKeyPolicy.useChatEmoji(null, false, ImeOptions.Action.NONE, false) shouldBe false
+    }
+
     test("Enter runs the field's action") {
         listOf(
             ImeOptions.Action.DONE,

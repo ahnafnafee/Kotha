@@ -19,6 +19,14 @@ package dev.patrickgold.florisboard.ime.keyboard
 import dev.patrickgold.florisboard.ime.editor.ImeOptions
 
 internal object EnterKeyPolicy {
+    fun useChatEmoji(packageName: String?, chatField: Boolean, action: ImeOptions.Action, noEnterAction: Boolean): Boolean {
+        val chat = chatField || packageName == "com.facebook.orca" || packageName == "com.instagram.android" ||
+            packageName == "com.facebook.mlite" || packageName == "com.instagram.lite"
+        // Some message composers supply an action but explicitly disable it on Enter.
+        return chat && action != ImeOptions.Action.SEARCH &&
+            (noEnterAction || action == ImeOptions.Action.NONE || action == ImeOptions.Action.UNSPECIFIED)
+    }
+
     private val EditorActions = setOf(
         ImeOptions.Action.DONE,
         ImeOptions.Action.GO,

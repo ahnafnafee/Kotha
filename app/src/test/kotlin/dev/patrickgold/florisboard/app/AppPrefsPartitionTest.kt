@@ -144,7 +144,7 @@ emoji__history_recent_max_size	i	90
 emoji__history_recent_update_strategy	s	AUTO_SORT_PREPEND
 emoji__preferred_hair_style	s	DEFAULT
 emoji__preferred_skin_tone	s	DEFAULT
-emoji__replace_chat_enter	b	false
+emoji__replace_chat_enter	b	true
 emoji__suggestion_candidate_append_to_word	b	false
 emoji__suggestion_candidate_max_count	i	5
 emoji__suggestion_candidate_show_name	b	false

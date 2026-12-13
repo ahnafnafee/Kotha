@@ -33,6 +33,8 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.lib.lowercase
 
 class TextKey(override val data: AbstractKeyData) : Key(data) {
+    internal var chatEnter: KeyData? = null
+        private set
     internal var layoutWidth: Float? = null
     var computedData: KeyData = TextKeyData.UNSPECIFIED
         private set
@@ -48,8 +50,9 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         val keyboard = evaluator.keyboard as? TextKeyboard ?: return
         val keyboardMode = keyboard.mode
         val resolved = data.compute(evaluator)
+        chatEnter = resolved?.takeIf { layoutWidth != null && chatEmoji && it.code == KeyCode.ENTER }
         val fluentEmoji = layoutWidth != null && (resolved?.code == KeyCode.IME_UI_MODE_MEDIA ||
-            (chatEmoji && resolved?.code == KeyCode.ENTER))
+            chatEnter != null)
         val computed = if (fluentEmoji) TextKeyData.IME_UI_MODE_MEDIA else resolved?.let { keyData ->
             dev.patrickgold.florisboard.ime.keyboard.NumericPasswordScramblePolicy.remap(
                 data = keyData,

@@ -327,9 +327,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             )
             val chatEmoji = prefs.emoji.replaceChatEnter.get() && mode == KeyboardMode.CHARACTERS &&
                 state.keyVariation != KeyVariation.PASSWORD && textEntry.session.value == null &&
-                (editorInfo.imeOptions.action == ImeOptions.Action.NONE ||
-                    editorInfo.imeOptions.action == ImeOptions.Action.UNSPECIFIED) &&
-                SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT
+                EnterKeyPolicy.useChatEmoji(
+                    editorInfo.packageName,
+                    SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT,
+                    editorInfo.imeOptions.action,
+                    editorInfo.imeOptions.flagNoEnterAction,
+                )
             for (key in computedKeyboard.keys()) {
                 key.compute(computingEvaluator, chatEmoji)
                 key.computeLabelsAndDrawables(computingEvaluator)

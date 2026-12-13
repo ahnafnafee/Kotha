@@ -501,7 +501,7 @@ private fun TextKeyButton(
     // `keyContentDescription` string-resource lookups.
     val context = LocalContext.current
     val attributes = mapOf(
-        FlorisImeUi.Attr.Code to key.computedData.code,
+        FlorisImeUi.Attr.Code to (key.chatEnter ?: key.computedData).code,
         FlorisImeUi.Attr.Mode to evaluator.keyboard.mode.toString(),
         FlorisImeUi.Attr.ShiftState to evaluator.state.inputShiftState.toString(),
     )
@@ -584,7 +584,7 @@ private fun TextKeyButton(
         .let { base ->
             if (carbon) {
                 val active = light != Color.Unspecified && key.computedData.code == KeyCode.SHIFT && evaluator.state.isUppercase
-                base.carbonKey(key.computedData.code, key.isPressed, reducedMotion, light, active)
+                base.carbonKey((key.chatEnter ?: key.computedData).code, key.isPressed, reducedMotion, light, active)
             } else base
         }
 
@@ -691,7 +691,18 @@ private fun TextKeyButton(
                 },
             )
         }
-        key.foregroundImageVector?.let { imageVector ->
+        if (key.chatEnter != null) {
+            SnyggIcon(
+                modifier = Modifier.fillMaxSize(0.32f).align(BiasAlignment(0f, -0.78f)),
+                painter = painterResource(R.drawable.ic_fluent_return_hint),
+                contentDescription = null,
+            )
+            SnyggIcon(
+                modifier = Modifier.fillMaxSize(0.50f).align(BiasAlignment(0f, 0.46f)),
+                painter = painterResource(R.drawable.ic_fluent_emoji_hint),
+                contentDescription = null,
+            )
+        } else key.foregroundImageVector?.let { imageVector ->
             val prefs by FlorisPreferenceStore
             val emojiHint = key.hasFluentEnterShortcut(evaluator.state.keyVariation) &&
                 prefs.keyboard.enterEmojiShortcut.collectAsState().value
@@ -1154,6 +1165,14 @@ private class TextKeyboardLayoutController(
                             }
                             // We always return false here to prevent blockade for the up touch event
                             false
+                        }
+                        KeyCode.IME_UI_MODE_MEDIA -> {
+                            val enter = key.chatEnter
+                            if (enter != null) {
+                                inputFeedbackController?.keyLongPress(key.computedData)
+                                inputEventDispatcher.sendDownUp(enter)
+                            }
+                            enter != null
                         }
                         KeyCode.ENTER -> {
                             if (key.hasFluentEnterShortcut(keyboardManager.activeState.keyVariation) &&

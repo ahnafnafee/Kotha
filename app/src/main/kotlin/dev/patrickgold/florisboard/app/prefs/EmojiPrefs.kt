@@ -77,7 +77,7 @@ open class EmojiPrefs : PreferenceModel() {
     )
     val replaceChatEnter = boolean(
         key = "emoji__replace_chat_enter",
-        default = false,
+        default = true,
     )
     val preferredSkinTone = enum(
         key = "emoji__preferred_skin_tone",

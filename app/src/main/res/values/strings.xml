@@ -2910,6 +2910,6 @@
     <string name="pref__keyboard__enter_emoji_shortcut_summary">Show an emoji hint above the Enter or Search icon on the Fluent layout.</string>
     <string name="pref__emoji__dedicated_key">Dedicated emoji key on Fluent QWERTY</string>
     <string name="pref__emoji__replace_chat_enter">Emoji access on Enter key</string>
-    <string name="pref__emoji__replace_chat_enter_summary">Replace Enter with emoji in chat fields on the Fluent layout. Search and Send stay available.</string>
+    <string name="pref__emoji__replace_chat_enter_summary">Tap for emoji and hold for a new line in Fluent chats. Search and Send stay available.</string>
     <string name="settings__theme_manager__search">Search themes</string>
 </resources>
