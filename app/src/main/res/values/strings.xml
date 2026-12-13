@@ -1127,6 +1127,7 @@
     <string name="pref__correction__heuristic_smart_compose__label" comment="Preference title">Inline next-word hint</string>
     <string name="pref__correction__heuristic_smart_compose__summary" comment="Preference summary">Show a grey inline hint for the likely next word, predicted from your own typing history. Off by default.</string>
     <string name="pref__spelling__title" comment="Preference group title">Spelling</string>
+    <string name="pref__spelling__active_spellchecker__label">System spell checker</string>
     <string name="pref__spelling__active_spellchecker__summary_disabled">Disabled system-wide. No red lines will appear in text fields for incorrect words. Tap to change.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">No inline text spell checker service set. Tap to change.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Languages</string>

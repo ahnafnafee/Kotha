@@ -18,28 +18,19 @@ package dev.patrickgold.florisboard.app.settings.typing
 
 import android.content.ComponentName
 import android.content.Intent
-import android.graphics.drawable.Drawable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.settings.search.Preference
 import dev.patrickgold.florisboard.lib.util.launchActivity
 import org.florisboard.lib.android.AndroidSettings
-import org.florisboard.lib.compose.FlorisCanvasIcon
-import org.florisboard.lib.compose.FlorisErrorCard
-import org.florisboard.lib.compose.FlorisSimpleCard
-import org.florisboard.lib.compose.FlorisWarningCard
 import org.florisboard.lib.compose.observeAsState
 import org.florisboard.lib.compose.stringRes
 
@@ -74,52 +65,33 @@ fun SpellCheckerServiceSelector(florisSpellCheckerEnabled: MutableState<Boolean>
         systemSpellCheckerEnabled == "1" &&
         systemSpellCheckerPkgName == context.packageName
 
-    Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-        if (systemSpellCheckerEnabled == "1") {
-            if (systemSpellCheckerId == null) {
-                FlorisWarningCard(
-                    text = stringRes(R.string.pref__spelling__active_spellchecker__summary_none),
-                    onClick = openSystemSpellCheckerSettings,
-                )
-            } else {
-                var spellCheckerIcon: Drawable?
-                var spellCheckerLabel = "Unknown"
-                try {
+
+    val title = stringRes(R.string.pref__spelling__active_spellchecker__label)
+    // Plain rows, so the status lines up with the rest of the group.
+    when {
+        systemSpellCheckerEnabled != "1" -> Preference(
+            icon = Icons.Default.ErrorOutline,
+            title = title,
+            summary = stringRes(R.string.pref__spelling__active_spellchecker__summary_disabled),
+            onClick = openSystemSpellCheckerSettings,
+        )
+        systemSpellCheckerId == null -> Preference(
+            icon = Icons.Outlined.Warning,
+            title = title,
+            summary = stringRes(R.string.pref__spelling__active_spellchecker__summary_none),
+            onClick = openSystemSpellCheckerSettings,
+        )
+        else -> {
+            val label = remember(systemSpellCheckerPkgName) {
+                runCatching {
                     val pm = context.packageManager
-                    val remoteAppInfo = pm.getApplicationInfo(systemSpellCheckerPkgName, 0)
-                    spellCheckerIcon = pm.getApplicationIcon(remoteAppInfo)
-                    spellCheckerLabel = pm.getApplicationLabel(remoteAppInfo).toString()
-                } catch (e: Exception) {
-                    spellCheckerIcon = null
-                }
-                FlorisSimpleCard(
-                    icon = {
-                        if (spellCheckerIcon != null) {
-                            FlorisCanvasIcon(
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .requiredSize(32.dp),
-                                drawable = spellCheckerIcon,
-                            )
-                        } else {
-                            Icon(
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .requiredSize(32.dp),
-                                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    text = spellCheckerLabel,
-                    secondaryText = systemSpellCheckerPkgName,
-                    contentPadding = PaddingValues(all = 8.dp),
-                    onClick = openSystemSpellCheckerSettings,
-                )
+                    pm.getApplicationLabel(pm.getApplicationInfo(systemSpellCheckerPkgName, 0)).toString()
+                }.getOrDefault(systemSpellCheckerPkgName)
             }
-        } else {
-            FlorisErrorCard(
-                text = stringRes(R.string.pref__spelling__active_spellchecker__summary_disabled),
+            Preference(
+                icon = Icons.Default.Spellcheck,
+                title = title,
+                summary = label,
                 onClick = openSystemSpellCheckerSettings,
             )
         }
