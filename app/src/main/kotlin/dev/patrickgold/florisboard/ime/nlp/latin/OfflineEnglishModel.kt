@@ -50,9 +50,12 @@ internal class OfflineEnglishModel private constructor(
         val input = context.map(::id).toLongArray()
         val alternatives = scores(input)
         val top = alternatives.first()
-        val extension = if (top.second >= 0.40) {
-            scores(input + ids.getValue(top.first)).firstOrNull()?.takeIf { it.second >= 0.18 }?.first
-        } else null
+        // Even a diffuse first step can lead to a predictable second word.
+        // Evaluate the conditional probability after appending the proposed word.
+        val extension = if (input.size == 1 && input[0] == UNKNOWN) null else {
+            val next = scores(input + ids.getValue(top.first)).firstOrNull()
+            next?.takeIf { it.second >= 0.15 }?.first
+        }
         return Forecast(alternatives, extension, input.last() == UNKNOWN, input.size > 1)
     }
 

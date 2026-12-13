@@ -21,6 +21,17 @@ class OfflineContinuationsTest : FunSpec({
             "sky" to 12.0
         }.first() shouldBe "a"
     }
+    test("a strong unique triple beats a moderate guess even on the second step") {
+        val forecast = fallback.copy(alternatives = listOf("again" to 0.24), hasHistory = true)
+        OfflineContinuations.combine(forecast, emptyList(), listOf("garden" to 10.0)) {
+            "gate" to 9.0
+        }.take(2) shouldBe listOf("garden gate", "garden")
+    }
+    test("one weak extension cannot manufacture a phrase") {
+        OfflineContinuations.combine(fallback, listOf("garden" to 12.0), emptyList()) {
+            "gate" to 2.0
+        }.first() shouldBe "garden"
+    }
     test("a strong neural continuation takes precedence over a generic suffix") {
         val forecast = OfflineEnglishModel.Forecast(listOf("a" to 0.9), "book", false, true)
         OfflineContinuations.combine(forecast, emptyList(), emptyList()) { "car" to 16.0 }

@@ -107,10 +107,10 @@ The graph stays fixed. Typing updates the local tables. [OfflineContinuations](.
 | Which personal list is primary? | With one preceding word, use pairs. With more history, use triples. This avoids blindly repeating the same pair for every longer prefix |
 | When is a triple strong? | A single available candidate, or a leading score of at least 8.5 with a margin of at least 0.9 |
 | When is a pair strong? | A single available candidate, a score of at least 13.5, or at least 12.5 with fewer than eight alternatives |
-| When can local history lead? | An eligible primary candidate, top neural score below 0.15 and either strong triple evidence or no triples with strong pair evidence |
+| When can local history lead? | An eligible primary candidate, top neural score below 0.15 and either strong triple evidence or no triples with strong pair evidence. A unique triple scoring at least 8.5 can lead when the neural score is below 0.40 |
 | When can lookahead change the lead? | For a personal single-context lead, examine up to three rivals within 1.1 points. The rival's extension needs at least 11.5 and must improve on the current extension by more than 1.5 |
-| When can the graph extend a phrase? | A top score of at least 0.40 triggers a second inference with that word appended. Keep the new top word at 0.18 or above |
-| When can local evidence extend a phrase? | Look up the triple formed by the last context word and candidate. Favor a score of at least 11.5, a unique strong context, or a personal lead with at most one pair alternative |
+| When can the graph extend a phrase? | Append the top word and run a second inference except for a single unknown input. Keep the second word at a conditional probability of at least 0.15 |
+| When can local evidence extend a phrase? | Look up the triple formed by the last context word and candidate. Require an extension score of at least 11.5, or at least 7.5 for a personal lead with only one primary choice |
 
 The combiner puts a qualifying phrase before its first word, suppresses repeated identical lead and tail words, and deduplicates choices case-insensitively. It can include a strong alternative for an unknown last token. For an all-model list of at least three next-word candidates, [SwiftKeyCandidateRanker](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/SwiftKeyCandidateRanker.kt) puts rank one in the middle and rank two on the left. For example, internal order `near station | near | outside` displays as `near | near station | outside`. This avoids applying the history bonus twice. A model candidate is ineligible for automatic commit.
 

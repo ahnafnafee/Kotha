@@ -19,7 +19,10 @@ internal object OfflineContinuations {
             triples[0].second >= 8.5 && triples[0].second - triples[1].second >= 0.9)
         val strongPair = pairs.isNotEmpty() && (pairs.size == 1 || pairs.first().second >= 13.5 ||
             (pairs.first().second >= 12.5 && pairs.size < 8))
-        val preferPersonal = first != null && top.second < 0.15 &&
+        // A unique, repeated triple is more specific than a word pair. Allow
+        // it to beat a moderate neural guess, but never a confident one.
+        val specificTriple = forecast.hasHistory && triples.size == 1 && triples.first().second >= 8.5
+        val preferPersonal = first != null && (top.second < 0.15 || specificTriple && top.second < 0.40) &&
             (strongContext || triples.isEmpty() && strongPair)
         // Near-tied next words can swap on one tap. Prefer the branch with a
         // substantially stronger second word without overriding a clear win.
@@ -37,8 +40,8 @@ internal object OfflineContinuations {
         }
         val tail = when {
             !preferPersonal && forecast.extension != null -> forecast.extension
-            learned != null && (learned.second >= 11.5 || strongContext && triples.size == 1 ||
-                preferPersonal && pairs.size <= 1) -> learned.first
+            learned != null && (learned.second >= 11.5 ||
+                learned.second >= 7.5 && preferPersonal && personal.size == 1) -> learned.first
             else -> null
         }
         if (tail != null && !lead.equals(tail, true)) ranked.add("$lead $tail")
