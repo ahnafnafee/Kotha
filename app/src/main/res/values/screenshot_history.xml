@@ -1,0 +1,7 @@
+<resources>
+    <string name="screenshot_history_title">Remember screenshots</string>
+    <string name="screenshot_history_choose">Choose your Screenshots folder. New images in that folder will be copied into clipboard history.</string>
+    <string name="screenshot_history_active">Saves new images from the selected folder when the keyboard opens. Turn off to disconnect the folder.</string>
+    <string name="screenshot_history_disabled">Enable clipboard history to save screenshots.</string>
+    <string name="screenshot_history_error">Cannot read screenshots. Turn off and select the Screenshots folder again.</string>
+</resources>

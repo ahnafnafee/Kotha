@@ -373,6 +373,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     private var wallpaperReceiverRegistered = false
     private var flagSecureEditorInfo: FlorisEditorInfo? = null
     private var lastPhysicalKeyboardVisibilitySummary: String? = null
+    private val screenshotHistory by lazy { clipboardManager().value.screenshots }
     private val flagSecureIncognitoModeChangedListener: (Boolean) -> Unit = {
         reapplyFlagSecureForCurrentField()
     }
@@ -607,6 +608,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         try { savePendingLearning() } catch (e: Exception) {
             flogWarning(LogTopic.IMS_EVENTS) { "savePendingLearning() failed: $e" }
         }
+        screenshotHistory.input(null)
         keyboardManager.clearIncognitoModeChangedListener(flagSecureIncognitoModeChangedListener)
         FlorisImeServiceReference = WeakReference(null)
         super.onDestroy()
@@ -780,6 +782,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             isAppPrivateField = isAppPrivateField,
             isIncognitoMode = activeState.isIncognitoMode,
         )
+        screenshotHistory.input(shouldSecureImeWindow)
         if (shouldSecureImeWindow) {
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         } else {
@@ -855,6 +858,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     override fun onFinishInputView(finishingInput: Boolean) {
         flogInfo { "finishing=$finishingInput" }
         super.onFinishInputView(finishingInput)
+        screenshotHistory.input(null)
         flagSecureEditorInfo = null
         keyboardManager.abandonTextEntry()
         editorInstance.handleFinishInputView()
@@ -869,6 +873,7 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onWindowShown() {
         super.onWindowShown()
+        reapplyFlagSecureForCurrentField()
         if (windowController.onWindowShown()) {
             flogInfo(LogTopic.IMS_EVENTS)
             inputFeedbackController.updateSystemPrefsState()
@@ -879,6 +884,7 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onWindowHidden() {
         super.onWindowHidden()
+        screenshotHistory.input(null)
         if (windowController.onWindowHidden()) {
             flogInfo(LogTopic.IMS_EVENTS)
             activeState.batchEdit {

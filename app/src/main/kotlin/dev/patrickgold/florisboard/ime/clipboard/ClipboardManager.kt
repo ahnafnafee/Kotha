@@ -109,6 +109,7 @@ class ClipboardManager(
     private val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val reportScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val cleanUpJob: Job
+    internal val screenshots by lazy { ScreenshotHistory(appContext) }
     private val historyMaintenanceMutex = Mutex(locked = false)
     // Local history writes start here one at a time, so they reach the maintenance lock in the
     // order they were asked for: a delete of a clip copied just before waits for its row.
@@ -168,6 +169,18 @@ class ClipboardManager(
                     val dao = checkNotNull(clipHistoryDao)
                     ClipboardStorageReconciliation.reconcile(context.applicationContext, dao)
                     clipHistoryDaoReady.complete(dao)
+                    screenshots.start(ioScope) { data, timestamp, allowed ->
+                        if (!allowed()) return@start
+                        val image = ClipboardItem.fromClipData(appContext, data, cloneUri = true)
+                            .copy(creationTimestampMs = timestamp)
+                        try {
+                            historyMaintenanceMutex.withLock {
+                                if (allowed() && historyKeeps(image)) insertOrMoveBeginningNow(image)
+                            }
+                        } finally {
+                            if (image.id == 0L) image.close(appContext)
+                        }
+                    }
                     dao.getAllAsFlow().collect { items ->
                         updateHistory(items)
                     }

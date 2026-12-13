@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import dev.patrickgold.jetpref.datastore.model.collectAsState
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
@@ -72,7 +73,7 @@ fun ClipboardScreen() = FlorisScreen {
             )
         }
 
-        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_system_clipboard__label)) {
+        PreferenceGroup(iconSpaceReserved = false, title = stringRes(R.string.pref__clipboard__group_system_clipboard__label)) {
             SwitchPreference(
                 prefs.clipboard.useInternalClipboard,
                 title = stringRes(R.string.pref__clipboard__use_internal_clipboard__label),
@@ -92,7 +93,7 @@ fun ClipboardScreen() = FlorisScreen {
             )
         }
 
-        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_suggestion__label)) {
+        PreferenceGroup(iconSpaceReserved = false, title = stringRes(R.string.pref__clipboard__group_clipboard_suggestion__label)) {
             SwitchPreference(
                 prefs.clipboard.suggestionEnabled,
                 title = stringRes(R.string.pref__clipboard__suggestion_enabled__label),
@@ -109,12 +110,13 @@ fun ClipboardScreen() = FlorisScreen {
             )
         }
 
-        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_history__label)) {
+        PreferenceGroup(iconSpaceReserved = false, title = stringRes(R.string.pref__clipboard__group_clipboard_history__label)) {
             SwitchPreference(
                 prefs.clipboard.historyEnabled,
                 title = stringRes(R.string.pref__clipboard__enable_clipboard_history__label),
                 summary = stringRes(R.string.pref__clipboard__enable_clipboard_history__summary),
             )
+            ScreenshotPreference(prefs.clipboard.historyEnabled.collectAsState().value)
             DialogSliderPreference(
                 primaryPref = prefs.clipboard.historyNumGridColumnsPortrait,
                 secondaryPref = prefs.clipboard.historyNumGridColumnsLandscape,

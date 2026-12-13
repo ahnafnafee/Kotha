@@ -85,6 +85,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -269,6 +270,9 @@ fun ClipboardInputLayout(
         }
     }
 
+    LaunchedEffect(deviceLocked, historyEnabled, isIncognitoMode) {
+        if (!deviceLocked && historyEnabled && !isIncognitoMode) clipboardManager.screenshots.requestRefresh()
+    }
     LaunchedEffect(deviceLocked, historyEnabled) {
         if (deviceLocked || !historyEnabled) {
             pendingMediaDelete = null
@@ -281,6 +285,7 @@ fun ClipboardInputLayout(
 
     @Composable
     fun HeaderRow() {
+        val iconModifier = Modifier.imeActionIcon()
         SnyggRow(FlorisImeUi.ClipboardHeader.elementName,
             modifier = Modifier
                 .fillMaxWidth()
@@ -295,6 +300,7 @@ fun ClipboardInputLayout(
                 modifier = sizeModifier,
             ) {
                 SnyggIcon(
+                    modifier = iconModifier,
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringRes(R.string.clip__back_to_text_input),
                 )
@@ -316,6 +322,7 @@ fun ClipboardInputLayout(
                 enabled = !deviceLocked && !isPopupSurfaceActive(),
             ) {
                 SnyggIcon(
+                    modifier = iconModifier,
                     imageVector = if (historyEnabled) {
                         Icons.Default.ToggleOn
                     } else {
@@ -331,6 +338,7 @@ fun ClipboardInputLayout(
                 enabled = !deviceLocked && historyEnabled && filteredHistory.all.isNotEmpty() && !isPopupSurfaceActive(),
             ) {
                 SnyggIcon(
+                    modifier = iconModifier,
                     imageVector = Icons.Default.DeleteSweep,
                     contentDescription = stringRes(R.string.clip__clear_history),
                 )
@@ -342,6 +350,7 @@ fun ClipboardInputLayout(
                 enabled = !deviceLocked && historyEnabled && hasClipboardHistory && !isPopupSurfaceActive(),
             ) {
                 SnyggIcon(
+                    modifier = iconModifier,
                     imageVector = if (!isFilterRowShown) {
                         Icons.Default.FilterList
                     } else {
@@ -359,7 +368,7 @@ fun ClipboardInputLayout(
                 elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
                 contentDescription = stringRes(R.string.key__backspace),
             ) {
-                SnyggIcon(imageVector = Icons.AutoMirrored.Outlined.Backspace)
+                SnyggIcon(modifier = iconModifier, imageVector = Icons.AutoMirrored.Outlined.Backspace)
             }
         }
     }
@@ -372,6 +381,7 @@ fun ClipboardInputLayout(
     ) {
         val style = rememberSnyggThemeQuery(FlorisImeUi.ClipboardSearchRow.elementName)
         val searchDescription = stringRes(R.string.clipboard__search__label)
+        val iconModifier = Modifier.imeActionIcon()
         val searchFontSize = DynamicFontScale.fixedGeometrySp(16f, LocalDensity.current.fontScale)
         SnyggRow(
             elementName = FlorisImeUi.ClipboardSearchRow.elementName,
@@ -384,7 +394,8 @@ fun ClipboardInputLayout(
             SnyggIcon(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
-                    .sizeIn(maxWidth = 24.dp, maxHeight = 24.dp),
+                    .sizeIn(maxWidth = 24.dp, maxHeight = 24.dp)
+                    .then(iconModifier),
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
             )
@@ -407,6 +418,7 @@ fun ClipboardInputLayout(
                     onClick = { onQueryChange("") },
                 ) {
                     SnyggIcon(
+                        modifier = iconModifier,
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringRes(R.string.clipboard__search__clear),
                     )
@@ -1236,6 +1248,7 @@ private fun PopupAction(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SnyggIcon(FlorisImeUi.ClipboardItemActionIcon.elementName,
+            modifier = Modifier.imeActionIcon(),
             imageVector = icon,
         )
         SnyggText(FlorisImeUi.ClipboardItemActionText.elementName,
