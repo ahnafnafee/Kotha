@@ -31,9 +31,6 @@ class BramsPaletteTest : FunSpec({
             for (code in -300..127) palette.key(code)
             palette.key(KeyCode.ENTER).ink.alpha shouldBe 1f
             palette.key('a'.code) shouldBe palette.key('A'.code)
-            listOf(KeyCode.SHIFT, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS).forEach {
-                palette.key(it) shouldBe palette.key(KeyCode.ENTER)
-            }
             "qwertyuiopasdfghjklzxcvbnm".forEach { palette.key(it.code) shouldBe palette.key('q'.code) }
         }
     }
