@@ -377,6 +377,17 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 return replaceBeforeCursor(pending.tail.length, next.tail)
             }
         }
+        if (EditorInputBehaviorPolicy.shouldPullPunctuationBack(
+                text = char,
+                textBeforeCursor = content.getTextBeforeCursor(2),
+                isAutoSpacePunctuationEnabled = prefs.correction.autoSpacePunctuation.get(),
+                isRawInputEditor = activeInfo.isRawInputEditor,
+                isNormalKeyVariation = normal,
+            )
+        ) {
+            // Treat "word " like an auto-space so the mark lands against the word.
+            autoSpace.setActive()
+        }
         val addressDot = normal && char == "." && AddressSpacing.isAddress(content.textBeforeSelection)
         val isInsertAutoSpaceBeforeChar = shouldInsertAutoSpaceBefore(char)
         val isInsertAutoSpaceAfterChar = !addressDot && shouldInsertAutoSpaceAfter(char)
@@ -490,7 +501,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val content = activeContent
         val selectedTextSuggestion = candidate.isTextSuggestionSelected
         val spaced = shouldSpaceAfterCompletion(candidate, text)
-        val result = commitCompletionText(candidate, if (spaced) "$text$SPACE" else text, selectedTextSuggestion)
+        val result = commitCompletionText(candidate, text, selectedTextSuggestion, if (spaced) SPACE else "")
         // The space is an auto-space, so punctuation typed next lands against the word.
         if (result && spaced) autoSpace.setActive()
         return result
@@ -508,6 +519,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         candidate: SuggestionCandidate,
         text: String,
         selectedTextSuggestion: Boolean,
+        suffix: String,
     ): Boolean {
         val content = activeContent
         return if (content.composing.isValid) {
@@ -515,6 +527,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             super.finalizeComposingText(
                 text = text,
                 selectedTextSuggestion = selectedTextSuggestion,
+                suffix = suffix,
             )
         } else if (canReplaceCurrentWord()) {
             // Composing is off for this field (its own flags, the app's profile)
@@ -523,7 +536,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             // Committing it at the cursor wrote "thier" as "thiertheir".
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
             replaceCurrentWord(
-                text = text,
+                text = text + suffix,
                 selectedTextSuggestion = selectedTextSuggestion,
             ).also { replaced -> if (!replaced) phantomSpace.setInactive() }
         } else {
@@ -579,6 +592,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             super.finalizeComposingText(
                 text = replacementText,
                 selectedTextSuggestion = false,
+                suffix = "",
             )
         } else {
             false

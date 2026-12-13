@@ -161,10 +161,13 @@ internal object EditorInputConnectionBatch {
         selectedTextSuggestion: Boolean = false,
         sdkInt: Int = Build.VERSION.SDK_INT,
         textSuggestionAttributeWriter: TextSuggestionAttributeWriter = Api37TextAttributes,
+        suffix: String = "",
     ) {
         runWithBatchEdit(ic) {
             setComposingTextWithAttributes(text, 1, selectedTextSuggestion, sdkInt, textSuggestionAttributeWriter)
             finishComposingText()
+            // Committed on its own: some hosts (Messenger) drop composing text that ends in a space.
+            if (suffix.isNotEmpty()) commitText(suffix, 1)
         }
     }
 

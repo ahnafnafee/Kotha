@@ -727,6 +727,7 @@ abstract class AbstractEditorInstance(context: Context) {
     open fun finalizeComposingText(
         text: String,
         selectedTextSuggestion: Boolean = false,
+        suffix: String = "",
     ): Boolean {
         val ic = currentInputConnection() ?: return false
         val content = activeContent
@@ -739,12 +740,13 @@ abstract class AbstractEditorInstance(context: Context) {
             return false
         }
         val newContent = runBlocking {
-            val newSelection = EditorRange.cursor(composing.end + (text.length - content.composingText.length))
+            val newSelection = EditorRange.cursor(composing.end + (text.length + suffix.length - content.composingText.length))
             val newContent = content.generateCopy(
                 selection = newSelection,
                 textBeforeSelection = buildString {
                     append(content.textBeforeSelection.removeSuffix(content.composingText))
                     append(text)
+                    append(suffix)
                 },
                 selectedText = "",
             )
@@ -755,6 +757,7 @@ abstract class AbstractEditorInstance(context: Context) {
             ic = ic,
             text = text,
             selectedTextSuggestion = selectedTextSuggestion,
+            suffix = suffix,
         )
         _lastCommitPosition.handleCommit(newContent.selection)
         return true
