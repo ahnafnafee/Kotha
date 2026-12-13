@@ -26,7 +26,8 @@ class BramsPalette private constructor(private val tokens: JsonObject, private v
     fun key(code: Int): Cap {
         val c = code.toChar().lowercaseChar()
         val index = when (code) {
-            KeyCode.ENTER -> 28
+            KeyCode.ENTER, KeyCode.SHIFT, KeyCode.CAPS_LOCK,
+            KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_SYMBOLS2, KeyCode.VIEW_CHARACTERS -> 28
             KeyCode.DELETE -> 27
             KeyCode.SPACE -> 26
             in 48..57 -> "1234567890".indexOf(c)
