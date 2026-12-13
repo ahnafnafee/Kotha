@@ -67,12 +67,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
 
     private val activeState get() = keyboardManager.activeState
     val autoSpace = AutoSpaceState()
+    private var pendingDot: AddressSpacing.PendingDot? = null
     val phantomSpace = PhantomSpaceState()
     val massSelection = MassSelectionState()
 
     protected override fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInput(editorInfo: FlorisEditorInfo) {
+        pendingDot = null
         // A physical keyboard types into fields whose input view never starts
         // (a Chrome page focused with the on-screen keyboard hidden), so the
         // field's own contract is applied here as well. Without it the
@@ -231,6 +233,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success or if the selection is already at specified position, false otherwise.
      */
     fun setSelection(start: Int, end: Int): Boolean {
+        pendingDot = null
         autoSpace.setInactive()
         phantomSpace.setInactive()
         val selection = EditorRange.normalized(start, end)
@@ -273,9 +276,27 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     override fun commitChar(char: String): Boolean {
+        val content = activeContent
+        val normal = activeState.keyVariation == KeyVariation.NORMAL && !activeInfo.isRawInputEditor &&
+            content.selection.isValid && content.selection.isCursorMode
+        val pending = pendingDot
+        pendingDot = null
+        if (normal && pending != null && prefs.correction.autoSpacePunctuation.get()) {
+            val next = pending.advance(
+                content.textBeforeSelection, content.selection.start, char,
+                activeState.inputShiftState == InputShiftState.SHIFTED_AUTOMATIC,
+            )
+            if (next != null && char != "@") pendingDot = next
+            if (next != null && next.joined != pending.joined) {
+                autoSpace.setInactive()
+                phantomSpace.setInactive()
+                return replaceBeforeCursor(pending.tail.length, next.tail)
+            }
+        }
+        val addressDot = normal && char == "." && AddressSpacing.isAddress(content.textBeforeSelection)
         val isInsertAutoSpaceBeforeChar = shouldInsertAutoSpaceBefore(char)
-        val isInsertAutoSpaceAfterChar = shouldInsertAutoSpaceAfter(char)
-        val shouldCapitalizeAfterPunctuation = shouldAutoCapitalizeAfter(char)
+        val isInsertAutoSpaceAfterChar = !addressDot && shouldInsertAutoSpaceAfter(char)
+        val shouldCapitalizeAfterPunctuation = !addressDot && shouldAutoCapitalizeAfter(char)
         val isDeletePreviousSpace = isInsertAutoSpaceAfterChar && autoSpace.isActive
 
         if (isInsertAutoSpaceAfterChar) {
@@ -296,6 +317,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             insertSpaceBeforeChar = isInsertAutoSpaceBeforeChar || isPhantomSpaceActive || isMixedScriptSpaceBeforeChar,
             insertSpaceAfterChar = isInsertAutoSpaceAfterChar,
         )
+
+        if (result && normal && char == "." && isInsertAutoSpaceAfterChar && !isDeletePreviousSpace &&
+            content.textBeforeSelection.lastOrNull()?.isLetterOrDigit() == true) {
+            pendingDot = AddressSpacing.PendingDot(content.selection.start + 1)
+        }
 
         // Arm auto-capitalization for the next character after sentence-ending punctuation.
         // The shift state is consumed when the next alphabetic character is committed
@@ -320,6 +346,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     override fun commitText(text: String): Boolean {
+        pendingDot = null
         val isPhantomSpaceActive = phantomSpace.determine(text)
         autoSpace.setInactive()
         phantomSpace.setInactive()
@@ -546,6 +573,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     fun deleteBackwards(unit: OperationUnit): Boolean {
+        pendingDot = null
         val content = activeContent
         if (EditorInputBehaviorPolicy.shouldEscalateGlideBackspaceToWordDelete(
             operationUnit = unit,

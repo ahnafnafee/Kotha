@@ -613,7 +613,6 @@ abstract class AbstractEditorInstance(context: Context) {
         if (!isSingleChar || selection.isNotValid || selection.isSelectionMode || activeInfo.isRawInputEditor) {
             return commitTextInternal(char)
         }
-        val ic = currentInputConnection() ?: return false
         val composer = determineComposer(subtypeManager.activeSubtype.composer)
         val previous = content.textBeforeSelection.takeLast(composer.toRead.coerceAtLeast(if (deletePreviousSpace) 1 else 0))
         val (tempRm, tempText) = composer.getActions(previous, char)
@@ -623,31 +622,34 @@ abstract class AbstractEditorInstance(context: Context) {
             append(tempText)
             if (insertSpaceAfterChar) append(' ')
         }
-        if (rm <= 0) {
-            commitTextInternal(finalText)
-        } else {
-            val newSelection = EditorRange.cursor(selection.start - rm + finalText.length)
-            val newContent = runBlocking {
-                val newContent = content.generateCopy(
-                    selection = newSelection,
-                    textBeforeSelection = buildString {
-                        append(content.textBeforeSelection.dropLast(rm))
-                        append(finalText)
-                    },
-                    selectedText = "",
-                )
-                expectedContentQueue.push(newContent)
-                newContent
-            }
-            EditorInputConnectionBatch.replacePreviousWithComposingRegion(
-                ic = ic,
-                // Some editors mishandle negative composing-region starts when deletePreviousSpace bumps rm.
-                replaceStart = (content.selection.start - rm).coerceAtLeast(0),
-                replaceEnd = content.selection.start,
-                text = finalText,
-                composing = newContent.composing,
+        return if (rm <= 0) commitTextInternal(finalText) else replaceBeforeCursor(rm, finalText)
+    }
+
+    protected fun replaceBeforeCursor(rm: Int, finalText: String): Boolean {
+        val ic = currentInputConnection() ?: return false
+        val content = activeContent
+        val selection = content.selection
+        val newSelection = EditorRange.cursor(selection.start - rm + finalText.length)
+        val newContent = runBlocking {
+            val newContent = content.generateCopy(
+                selection = newSelection,
+                textBeforeSelection = buildString {
+                    append(content.textBeforeSelection.dropLast(rm))
+                    append(finalText)
+                },
+                selectedText = "",
             )
+            expectedContentQueue.push(newContent)
+            newContent
         }
+        EditorInputConnectionBatch.replacePreviousWithComposingRegion(
+            ic = ic,
+            // Some editors mishandle negative composing-region starts when deletePreviousSpace bumps rm.
+            replaceStart = (content.selection.start - rm).coerceAtLeast(0),
+            replaceEnd = content.selection.start,
+            text = finalText,
+            composing = newContent.composing,
+        )
         return true
     }
 

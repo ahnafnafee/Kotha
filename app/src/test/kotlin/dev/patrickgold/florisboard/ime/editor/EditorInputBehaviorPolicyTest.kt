@@ -31,6 +31,41 @@ class EditorInputBehaviorPolicyTest : FunSpec({
         symbolsTerminatingSentence = ".?!",
     )
 
+    test("address punctuation uses the current token only") {
+        for (text in listOf("email name+work@example", "WWW", "www.example", "https://docs",
+            "http://localhost/file", "site.co", "see example.com/path", "user@server.co")) {
+            AddressSpacing.isAddress(text) shouldBe true
+        }
+        for (text in listOf("hello", "wwwish", "example.org today", "mail me@host now", "hello.worldly")) {
+            AddressSpacing.isAddress(text) shouldBe false
+        }
+    }
+
+    test("an automatic space can be reclaimed for domains and dotted email names") {
+        fun type(keys: String, auto: Boolean = false): String {
+            var state = AddressSpacing.PendingDot(5)
+            for (key in keys) {
+                val before = "word." + state.tail
+                state = checkNotNull(state.advance(before, before.length, key.toString(), auto))
+            }
+            return "word." + state.tail
+        }
+        type("com") shouldBe "word.com"
+        type("Com", auto = true) shouldBe "word.com"
+        type("NET") shouldBe "word.NET"
+        type("Smith@", auto = true) shouldBe "word.smith@"
+        type("Company", auto = true) shouldBe "word. Company"
+        type("Today") shouldBe "word. Today"
+    }
+
+    test("address repair stops on edits or explicit separators") {
+        val pending = AddressSpacing.PendingDot(5, "co", joined = true)
+        pending.advance("word.co", 6, "m", false) shouldBe null
+        pending.advance("word.ca", 7, "m", false) shouldBe null
+        pending.advance("word.co", 7, " ", false) shouldBe null
+        pending.advance("word.co", 7, "more", false) shouldBe null
+    }
+
     test("backspace rejection protects the original autocorrect slot from reacceptance") {
         val suppression = AutoCommitSuppression()
 
