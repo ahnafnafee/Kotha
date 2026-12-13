@@ -485,12 +485,17 @@ class DictionaryManager private constructor(context: Context) {
         // suggest() already ranks this word higher — the IO write below is
         // just for durability across process restarts. ROADMAP §7 Next-3
         // ranker tie-in.
-        UserDictionaryOverlay.get().learn(normalized, locale)
+        // A repeated unknown word or explicit internal capitals carry spelling
+        // information. Ordinary sentence-initial capitals do not.
+        val spelling = rawWord.trim().takeIf {
+            it.lowercase() == normalized && (requireRepeat || it.drop(1).any(Char::isUpperCase))
+        } ?: normalized
+        UserDictionaryOverlay.get().learn(spelling, locale)
 
         ioScope.launch {
             runCatching {
                 // A closed store keeps the word for later instead of dropping it (see LearnedWordWriter).
-                learnedWordWriter.write(normalized, locale)
+                learnedWordWriter.write(spelling, locale)
             }.onFailure { e ->
                 flogError(LogTopic.DICTIONARY) {
                     "learnWord(word=${normalized.debugSummarizeTextForLog()}) DAO write failed: ${e.message}"
@@ -527,19 +532,37 @@ class DictionaryManager private constructor(context: Context) {
      * up the change without waiting for an organic learn-cycle to
      * refresh the overlay. Idempotent + async.
      */
+    @Synchronized
     fun rebuildOverlay(locale: FlorisLocale) {
+        pendingHydrations.remove(locale.languageTag())
         UserDictionaryOverlay.get().clearLocale(locale)
         hydrateOverlay(locale)
     }
 
+    // Untagged entries are visible in every locale. Rebuild lazily on demand.
+    @Synchronized
+    fun invalidateDictionaryOverlays() {
+        pendingHydrations.clear()
+        UserDictionaryOverlay.get().clearAll()
+    }
+
+    private val pendingHydrations = mutableMapOf<String, Any>()
+
+    @Synchronized
     fun hydrateOverlay(locale: FlorisLocale) {
         if (!prefs.dictionary.enableFlorisUserDictionary.get()) return
         val overlay = UserDictionaryOverlay.get()
-        if (overlay.isHydrated(locale)) return
+        val key = locale.languageTag()
+        if (overlay.isHydrated(locale) || key in pendingHydrations) return
+        val ticket = Any()
+        pendingHydrations[key] = ticket
         ioScope.launch {
             val dao = florisUserDictionaryDao() ?: return@launch
-            val pairs = runCatching {
-                dao.queryAll(locale).map { entry -> entry.word.lowercase() to entry.freq }
+            val (pairs, globalWords) = runCatching {
+                // SwiftKey imports are untagged. Retain their spelling separately from
+                // locale-specific frequencies so they do not skew correction scores.
+                dao.queryAll(locale).map { entry -> entry.word to entry.freq } to
+                    dao.queryAll(null).map { it.word }
             }.getOrElse { e ->
                 // Do NOT mark the locale hydrated on a failed read: hydrateLocale
                 // pins its locale for the whole process lifetime, so a transient
@@ -549,7 +572,11 @@ class DictionaryManager private constructor(context: Context) {
                 flogError(LogTopic.DICTIONARY) { "Overlay hydration read failed for $locale: ${e.message}" }
                 return@launch
             }
-            overlay.hydrateLocale(locale, pairs)
+            synchronized(this@DictionaryManager) {
+                if (pendingHydrations[key] === ticket) overlay.hydrateLocale(locale, pairs, globalWords)
+            }
+        }.invokeOnCompletion {
+            synchronized(this@DictionaryManager) { pendingHydrations.remove(key, ticket) }
         }
     }
 
@@ -667,7 +694,7 @@ class DictionaryManager private constructor(context: Context) {
         val remaining = EncryptedDatabaseFiles.deleteEveryCopy(
             applicationContext.getDatabasePath(FlorisUserDictionaryDatabase.DB_FILE_NAME),
         ).toMutableList()
-        UserDictionaryOverlay.get().clearAll()
+        invalidateDictionaryOverlays()
         florisUserDictionaryLoader.acknowledgeReset()
         // A save still waiting would write the emptied list back as a new file.
         pendingLearnedWordsSaveQueued.set(false)

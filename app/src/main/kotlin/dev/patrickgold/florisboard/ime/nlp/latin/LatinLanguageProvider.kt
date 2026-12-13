@@ -597,6 +597,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // the app process is killed (which will most likely always be the case).
     }
 
+    internal suspend fun isBundledWord(subtype: Subtype, word: String): Boolean =
+        dictionary(subtype).contains(word.lowercase())
+
     private suspend fun dictionary(subtype: Subtype): LatinDictionarySnapshot {
         return dictionaryStore.dictionaryForLanguage(subtype.primaryLocale.language)
     }

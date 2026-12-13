@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,6 +97,15 @@ import org.florisboard.lib.snygg.ui.SnyggRow
 import org.florisboard.lib.snygg.ui.SnyggSpacer
 import org.florisboard.lib.snygg.ui.SnyggText
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
+
+internal fun compactEmailLabel(text: String): String {
+    if (text.length <= 13) return text
+    val domain = text.substringAfter('@')
+    if ('.' !in domain) return text
+    fun shorten(part: String) = if (part.length > 4) part.take(3) + "…" else part
+    return shorten(text.substringBefore('@')) + "@" + shorten(domain.substringBeforeLast('.')) +
+        "." + domain.substringAfterLast('.')
+}
 
 val CandidatesRowScrollbarHeight = 2.dp
 
@@ -434,7 +444,9 @@ private fun CandidateItem(
     onLongPress: () -> Boolean = { false },
     longPressDelay: Long,
 ) = with(LocalDensity.current) {
-    var isPressed by remember { mutableStateOf(false) }
+    val latestClick by rememberUpdatedState(onClick)
+    val latestHold by rememberUpdatedState(onLongPress)
+    var isPressed by remember(candidate.text) { mutableStateOf(false) }
 
     val elementName = if (candidate is ClipboardSuggestionCandidate) {
         FlorisImeUi.SmartbarCandidateClip
@@ -487,7 +499,7 @@ private fun CandidateItem(
             // Keyed on the delay so a changed preference restarts the block.
             // pointerInput keeps its lambda while the key is unchanged, and the
             // timeout below is a plain Long captured when it first composed.
-            .pointerInput(longPressDelay) {
+            .pointerInput(longPressDelay, candidate.text) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     isPressed = true
@@ -500,7 +512,7 @@ private fun CandidateItem(
                         }
                         upOrCancel?.let { if (it.pressed != it.previousPressed) it.consume() }
                     } catch (_: PointerEventTimeoutCancellationException) {
-                        if (onLongPress()) {
+                        if (latestHold()) {
                             FlorisImeService.inputFeedbackController()?.keyLongPress()
                             upOrCancel = null
                             isPressed = false
@@ -508,7 +520,7 @@ private fun CandidateItem(
                         waitForUpOrCancellation()?.let { if (it.pressed != it.previousPressed) it.consume() }
                     }
                     if (upOrCancel != null) {
-                        onClick()
+                        latestClick()
                     }
                     isPressed = false
                 }
@@ -535,11 +547,13 @@ private fun CandidateItem(
                 elementName = "$elementName-text",
                 attributes = attributes,
                 selector = selector,
-                text = candidate.text.toString(),
-                shrinkToFitMinScale = if (candidate is ClipboardSuggestionCandidate) {
-                    null
-                } else {
-                    CandidateTextShrinkToFitMinScale
+                text = if (candidate is WordSuggestionCandidate && '@' in candidateText) {
+                    compactEmailLabel(candidateText)
+                } else candidateText,
+                shrinkToFitMinScale = when {
+                    candidate is ClipboardSuggestionCandidate -> null
+                    '@' in candidateText -> 0.35f
+                    else -> CandidateTextShrinkToFitMinScale
                 },
             )
             // The forget chip puts the word on top and the action under it, like the undo chip, so a

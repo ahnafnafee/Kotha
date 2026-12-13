@@ -94,7 +94,7 @@ When pruning a full table, up to one eighth of the retained slots favor recent a
 
 ### 4. Combine personal evidence with the optional English model
 
-[OfflineEnglishModel](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/latin/OfflineEnglishModel.kt) reads the packaged asset `offline/en_US.lm`. The local debug build used `app/src/debug/assets/offline/en_US.lm`. The repository excludes the asset, personal vocabulary, dynamic model and learning archives. A clean checkout can build and use local history without the asset. A model supplied in a dictionary ZIP is never loaded as executable neural inference data.
+[OfflineEnglishModel](../app/src/main/kotlin/dev/patrickgold/florisboard/ime/nlp/latin/OfflineEnglishModel.kt) reads the packaged asset `offline/en_US.lm`. Local builds can supply this file in `app/src/debug/assets/offline/en_US.lm` or `app/src/release/assets/offline/en_US.lm`. Check the APK for `assets/offline/en_US.lm` before comparing build variants. The repository excludes the asset, personal vocabulary, dynamic model and learning archives. A clean checkout can build and use local history without the asset. A model supplied in a dictionary ZIP is never loaded as executable neural inference data.
 
 The English file has its own vocabulary. The loader expects 20,000 entries beginning with `[BOS]`, `[EOS]` and `[UNK]`, then locates the embedded `ORTM` graph. Its word IDs have a separate meaning from the personal tree IDs. Both sources meet at decoded text. Matching the same integer across files would associate unrelated words.
 
@@ -146,3 +146,13 @@ flowchart TD
     G --> M
     C --> M
 ```
+
+## Saved spellings and addresses
+
+The dictionary import supplies spellings and email addresses. The separate **Import SwiftKey predictions** action supplies the word sequences. Import both from the same archive when comparing keyboards. Untagged words supply casing across languages without contributing a frequency to every locale. Editing an untagged word or importing or rolling back a dictionary invalidates the cached spellings.
+
+The Latin provider looks up the original case after scoring normalized words. A saved spelling with internal capitals can restore a brand name. A word with both lowercase and title-case spellings can stay lowercase in ordinary prose. For a saved first name, the keyboard checks up to five learned continuations and the strongest third word for each. A sequence with saved capitals on the middle and last words can put a full continuation in the center. This heuristic depends on evidence in the dictionary. It cannot identify every person or organization from context alone.
+
+After four matching letters, an address can occupy the left slot. The label shortens long addresses, but a tap inserts the full saved value. The address candidate cannot auto-commit. Private and sensitive input sessions skip this personal completion step. Tests use synthetic addresses and names.
+
+The optional English network forecasts next words with ONNX Runtime on CPU. Its graph includes dynamic quantized matrix multiplication, and the personal phrase tables and spelling lookups run separately in Kotlin. An accelerator comparison should measure actual operator placement, warm and cold latency, and top-three agreement on the same input history. Device hardware alone does not establish whether the runtime delegates those operations.

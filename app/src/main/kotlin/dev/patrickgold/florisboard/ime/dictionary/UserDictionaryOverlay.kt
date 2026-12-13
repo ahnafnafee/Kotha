@@ -53,11 +53,15 @@ import java.util.concurrent.atomic.AtomicReference
 class UserDictionaryOverlay private constructor() {
 
     private val perLocale = ConcurrentHashMap<String, ConcurrentHashMap<String, Int>>()
+    private val spellings = ConcurrentHashMap<String, PersonalSpellings>()
+    internal fun spellingsFor(locale: FlorisLocale) = spellings[locale.languageTag()]
+
     private val hydratedLocales = ConcurrentHashMap.newKeySet<String>()
 
     /** Bump the overlay entry for [rawWord] under [locale]. */
     fun learn(rawWord: String, locale: FlorisLocale) {
         val normalized = normalise(rawWord) ?: return
+        spellingsFor(locale)?.remember(rawWord)
         val key = locale.languageTag()
         val map = perLocale.getOrPut(key) { ConcurrentHashMap() }
         // Optimistic increment loop — concurrent learners converge on the cap.
@@ -81,6 +85,7 @@ class UserDictionaryOverlay private constructor() {
 
     /** Forget the overlay entry for [rawWord] under [locale] (if any). */
     fun forget(rawWord: String, locale: FlorisLocale) {
+        spellingsFor(locale)?.forget(rawWord)
         val normalized = normalise(rawWord) ?: return
         perLocale[locale.languageTag()]?.remove(normalized)
     }
@@ -129,9 +134,14 @@ class UserDictionaryOverlay private constructor() {
      * thrashing the DAO.  Existing in-memory entries take
      * precedence (the user typed since the DAO snapshot).
      */
-    fun hydrateLocale(locale: FlorisLocale, entries: Iterable<Pair<String, Int>>) {
+    fun hydrateLocale(
+        locale: FlorisLocale,
+        entries: Iterable<Pair<String, Int>>,
+        globalWords: List<String> = emptyList(),
+    ) {
         val key = locale.languageTag()
         if (!hydratedLocales.add(key)) return
+        spellings[key] = PersonalSpellings(entries.asSequence().map { it.first } + globalWords.asSequence())
         val map = perLocale.getOrPut(key) { ConcurrentHashMap() }
         for ((word, freq) in entries) {
             val normalized = normalise(word) ?: continue
@@ -160,12 +170,14 @@ class UserDictionaryOverlay private constructor() {
 
     /** Drop every entry for [locale]. */
     fun clearLocale(locale: FlorisLocale) {
+        spellings.remove(locale.languageTag())
         perLocale[locale.languageTag()]?.clear()
         hydratedLocales.remove(locale.languageTag())
     }
 
     /** Drop everything — used by Settings → Reset typing learning. */
     fun clearAll() {
+        spellings.clear()
         perLocale.clear()
         hydratedLocales.clear()
     }

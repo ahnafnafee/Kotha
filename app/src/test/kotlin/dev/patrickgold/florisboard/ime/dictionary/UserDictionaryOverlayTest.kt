@@ -29,6 +29,20 @@ class UserDictionaryOverlayTest : FunSpec({
     val en = FlorisLocale.fromTag("en")
     val es = FlorisLocale.fromTag("es")
 
+    test("global spellings survive normalization without boosting frequency or surviving a reset") {
+        val overlay = UserDictionaryOverlay.get()
+        overlay.hydrateLocale(en, emptyList(), listOf("Miran", "miran.team@example.org"))
+        overlay.frequencyFor("miran", en) shouldBe 0
+        overlay.spellingsFor(en)?.saved("miran") shouldBe "Miran"
+        overlay.spellingsFor(en)?.email("mira") shouldBe "miran.team@example.org"
+        overlay.learn("GitLab", en)
+        overlay.spellingsFor(en)?.saved("gitlab") shouldBe "GitLab"
+        overlay.forget("gitlab", en)
+        overlay.spellingsFor(en)?.saved("gitlab") shouldBe null
+        overlay.clearAll()
+        overlay.spellingsFor(en) shouldBe null
+    }
+
     test("learn() inserts a new word at INITIAL_FREQUENCY") {
         val overlay = UserDictionaryOverlay.get()
         overlay.learn("hello", en)

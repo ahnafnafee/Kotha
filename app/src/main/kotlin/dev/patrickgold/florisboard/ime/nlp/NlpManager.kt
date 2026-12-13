@@ -26,6 +26,7 @@ import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardItem
 import dev.patrickgold.florisboard.ime.clipboard.provider.ItemType
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
+import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryOverlay
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordText
 import dev.patrickgold.florisboard.ime.dictionary.PersonalBigramStore
 import dev.patrickgold.florisboard.ime.dictionary.PersonalTrigramStore
@@ -35,6 +36,7 @@ import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.context.ContextModelStore
 import dev.patrickgold.florisboard.ime.nlp.latin.ColdStartNextWordPriors
+import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfilePolicy
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfiles
 import dev.patrickgold.florisboard.ime.profile.PerAppSuggestionAggressiveness
@@ -340,12 +342,15 @@ class NlpManager(
             val suggestionProvider = providerRegistry.suggestionProvider(subtype)
             val suggestionsEnabled = (requestPrivacy.wordSuggestionEnabled || suggestionProvider.forcesSuggestionOn) &&
                 !requestPrivacy.isPasswordEditor
+            val currentWord = content.autoCommitWord()
+            val allowPersonal = suggestionsEnabled && !requestPrivacy.isPrivateSession &&
+                !requestPrivacy.isEditorSensitive && prefs.dictionary.enableFlorisUserDictionary.get()
             val userDictionarySuggestions = if (suggestionsEnabled) {
                 userDictionarySuggestions(
                     subtype = subtype,
                     content = content,
                     maxCandidateCount = 8,
-                )
+                ).filterNot { '@' in it.text && (!allowPersonal || it.text.startsWith(currentWord, true)) }
             } else {
                 emptyList()
             }
@@ -363,7 +368,6 @@ class NlpManager(
             } else {
                 emptyList()
             }
-            val currentWord = content.autoCommitWord()
             val currentWordStart = content.autoCommitWordStart()
             val typedWordKnown = suggestionsEnabled && isKnownTypedWord(
                 suggestionProvider = suggestionProvider,
@@ -399,6 +403,21 @@ class NlpManager(
                 preferred = userDictionarySuggestions,
                 fallback = suggestions,
             )
+            val displayed = if (allowPersonal && suggestionProvider is LatinLanguageProvider) {
+                val locale = subtype.primaryLocale
+                dictionaryManager.hydrateOverlay(locale)
+                val spellings = UserDictionaryOverlay.get().spellingsFor(locale)
+                if (spellings == null) wordSuggestions else PersonalCompletions.arrange(
+                    wordSuggestions, currentWord, content.textBeforeSelection, spellings,
+                    nextWords = prefs.suggestion.nextWordPrediction.get(),
+                    common = { suggestionProvider.isBundledWord(subtype, it) },
+                    continuations = { first -> PersonalBigramStore.get(appContext).predict(first, locale, 5) },
+                    following = { first, second ->
+                        PersonalTrigramStore.get(appContext).rankedContinuations(first, second, locale, 1)
+                            .firstOrNull()?.first
+                    },
+                )
+            } else wordSuggestions
             if (typingTraceRecorder.isEnabled()) {
                 typingTraceRecorder.recordSuggestion(
                     content = content,
@@ -444,7 +463,7 @@ class NlpManager(
                         known = (typedWordKnown && !typedWordLooksLikeSlip).takeIf { suggestionsEnabled },
                     )
                     val merged = InternalSuggestionOrder.merge(
-                        wordSuggestions = wordSuggestions,
+                        wordSuggestions = displayed,
                         emojiSuggestions = emojiSuggestions,
                         ghostTextCandidate = ghostTextCandidate,
                         composingText = content.composingText,

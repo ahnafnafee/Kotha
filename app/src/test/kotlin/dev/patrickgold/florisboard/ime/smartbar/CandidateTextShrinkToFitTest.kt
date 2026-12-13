@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -115,8 +117,29 @@ class CandidateTextShrinkToFitTest {
     private fun words(vararg words: String): List<SuggestionCandidate> =
         words.map { WordSuggestionCandidate(it, confidence = 0.5) }
 
-    private fun showStrip(candidates: List<SuggestionCandidate>) {
+    @Test
+    fun tapsFollowUpdatedMiddleLabelAndInsertFullEmail() {
+        val address = "miran.team@example.org"
+        val items = androidx.compose.runtime.mutableStateListOf<SuggestionCandidate>()
+        items.addAll(words(address, "before", "three"))
+        var picked = ""
+        showStrip(items) { picked = it }
+        fun tap(label: String) {
+            composeRule.onNodeWithText(label, useUnmergedTree = true).performTouchInput { click() }
+            composeRule.waitForIdle()
+        }
+        tap("before")
+        assertEquals("before", picked)
+        composeRule.runOnIdle { items[1] = WordSuggestionCandidate("after") }
+        tap("after")
+        assertEquals("after", picked)
+        tap("mir…@exa….org")
+        assertEquals(address, picked)
+    }
+
+    private fun showStrip(candidates: List<SuggestionCandidate>, onTap: (String) -> Unit = {}) {
         composeRule.setContent {
+            val live = candidates.toList()
             val stylesheet = remember { loadBundledStylesheet("floris_night.json") }
             val theme = rememberSnyggTheme(stylesheet)
             ProvideLocalizedResources(resourcesContext = LocalContext.current, appName = R.string.app_name) {
@@ -127,10 +150,10 @@ class CandidateTextShrinkToFitTest {
                             modifier = Modifier.size(width = 360.dp, height = 40.dp),
                         ) {
                             CandidateStripContent(
-                                candidates = candidates,
+                                candidates = live,
                                 displayMode = CandidatesDisplayMode.CLASSIC,
                                 longPressDelay = 500L,
-                                onCandidateClick = { },
+                                onCandidateClick = { onTap(live[it].text.toString()) },
                                 onCandidateLongPress = { false },
                                 modifier = Modifier.fillMaxSize(),
                             )

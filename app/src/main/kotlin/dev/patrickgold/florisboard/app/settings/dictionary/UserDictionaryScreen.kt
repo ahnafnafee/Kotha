@@ -329,6 +329,7 @@ fun UserDictionaryScreen(
     }
 
     fun handleImportSuccess(result: PersonalDictionaryImportResult?) {
+        dictionaryManager.invalidateDictionaryOverlays()
         buildUi()
         if (result != null) {
             importSummary = result
@@ -1086,6 +1087,7 @@ fun UserDictionaryScreen(
                                 FlorisLocale.fromTag(it).localeTag()
                             },
                         )
+                        val affectsAllLanguages = wordEntry.locale == null || entry.locale == null
                         val localeTagsToRebuild = setOf(wordEntry.locale, entry.locale).filterNotNull()
                         userDictionaryEntryForDialog = null
                         startEntryOperation(UserDictionaryEntryOperation.Saving)
@@ -1103,7 +1105,8 @@ fun UserDictionaryScreen(
                                 // overlay in sync with manual DAO edits so the
                                 // IME's suggest() path picks up the change on
                                 // the next keystroke.
-                                localeTagsToRebuild.forEach { tag ->
+                                if (affectsAllLanguages) dictionaryManager.invalidateDictionaryOverlays()
+                                else localeTagsToRebuild.forEach { tag ->
                                     dictionaryManager.rebuildOverlay(FlorisLocale.fromTag(tag))
                                 }
                             }
@@ -1142,7 +1145,8 @@ fun UserDictionaryScreen(
                                 val dao = mutableUserDictionaryDao() ?: error(dictionaryStoreUnavailableMessage)
                                 dao.delete(wordEntry)
                             }
-                            localeTagsToRebuild.forEach { tag ->
+                            if (wordEntry.locale == null) dictionaryManager.invalidateDictionaryOverlays()
+                            else localeTagsToRebuild.forEach { tag ->
                                 dictionaryManager.rebuildOverlay(FlorisLocale.fromTag(tag))
                             }
                         }
@@ -1251,6 +1255,7 @@ fun UserDictionaryScreen(
                                     "error_message" to context.stringRes(R.string.settings__udm__storage_retry_title),
                                 )
                             } else {
+                                dictionaryManager.invalidateDictionaryOverlays()
                                 if (importSummary === summary) importSummary = null
                                 context.showLongToast(
                                     R.string.settings__udm__import_summary__rollback_done,
