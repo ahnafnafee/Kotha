@@ -1,6 +1,6 @@
 # How SwiftFloris learns and ranks predictions
 
-[Migration](SwiftKeyMigration.md) · **Prediction models** · [Backup and recovery](LearningBackup.md) · [Keyboard, lighting and audio](KeyboardExperience.md) · [Verification](MigrationVerification.md)
+[Migration](SwiftKeyMigration.md) · **Prediction models** · [Multilingual typing](MultilingualTyping.md) · [Backup and recovery](LearningBackup.md) · [Keyboard, lighting and audio](KeyboardExperience.md) · [Verification](MigrationVerification.md)
 
 ## What was compared offline
 

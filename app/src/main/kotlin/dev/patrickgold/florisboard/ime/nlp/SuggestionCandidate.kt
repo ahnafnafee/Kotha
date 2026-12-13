@@ -175,6 +175,8 @@ data class GlideAlternativeSuggestionCandidate(
 data class NextWordSuggestionContext(
     val previousWord: String,
     val secondPreviousWord: String? = null,
+    // Keep learning and rejection anchored to the spelling that produced a script label.
+    val sourceWord: String? = null,
 )
 
 data class AutoCommitUndoSuggestionCandidate(

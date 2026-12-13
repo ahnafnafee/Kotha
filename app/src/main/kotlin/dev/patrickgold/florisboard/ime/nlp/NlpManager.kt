@@ -39,6 +39,12 @@ import dev.patrickgold.florisboard.ime.nlp.latin.ColdStartNextWordPriors
 import dev.patrickgold.florisboard.ime.nlp.latin.EdgeProjection
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.latin.OfflineEnglishModel
+import dev.patrickgold.florisboard.ime.nlp.wm.BanglishEngine
+import dev.patrickgold.florisboard.ime.nlp.wm.BengaliPhonetic
+import dev.patrickgold.florisboard.ime.nlp.wm.GemmaEngine
+import dev.patrickgold.florisboard.ime.nlp.wm.MultilingualPredictions
+import dev.patrickgold.florisboard.ime.nlp.wm.PredictionEngine
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingMode
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfilePolicy
 import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfiles
 import dev.patrickgold.florisboard.ime.profile.PerAppSuggestionAggressiveness
@@ -58,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -180,6 +187,20 @@ class NlpManager(
         prefs.dictionary.enableSystemUserDictionary.asFlow().collectLatestIn(scope) {
             onUserDictionaryConfigurationChanged()
         }
+        scope.launch {
+            combine(
+                prefs.suggestion.typingMode.asFlow(),
+                prefs.suggestion.predictionEngine.asFlow(),
+                prefs.suggestion.nextWordPrediction.asFlow(),
+                prefs.suggestion.enabled.asFlow(),
+            ) { _, _, _, _ -> Unit }.drop(1).collectLatest {
+                resetPredictionContext()
+                val subtype = subtypeManager.activeSubtype
+                preload(subtype)
+                val content = editorInstance.activeContent
+                if (content.selection.isValid) suggest(subtype, content)
+            }
+        }
         subtypeManager.activeSubtypeFlow.collectLatestIn(scope) { subtype ->
             touchDecoderEvidence.clear()
             preload(subtype)
@@ -211,11 +232,24 @@ class NlpManager(
             emojiSuggestionProvider.preload(subtype)
             providerRegistry.preload(subtype)
             // Keep model setup outside the provider lifecycle lock so typing can start immediately.
-            if (subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId &&
-                subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true) &&
-                prefs.suggestion.nextWordPrediction.get() && wordSuggestionsEnabled()
-            ) {
-                OfflineEnglishModel.preload(appContext)
+            val latin = subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId
+            val mode = prefs.suggestion.typingMode.get()
+            val bilingual = latin && mode != TypingMode.ENGLISH &&
+                (subtype.primaryLocale.language == "en" || subtype.primaryLocale.language == "bn")
+            if (bilingual) launch(Dispatchers.IO) { BengaliPhonetic.preload(appContext) }
+            val enabled = latin && prefs.suggestion.nextWordPrediction.get() && wordSuggestionsEnabled()
+            val english = enabled && subtype.primaryLocale.language == "en" &&
+                (mode == TypingMode.ENGLISH || mode == TypingMode.MIXED)
+            if (enabled && bilingual) BanglishEngine.preload(appContext)
+            if (english && prefs.suggestion.predictionEngine.get() == PredictionEngine.GEMMA) {
+                GemmaEngine.preload(appContext)
+            } else {
+                GemmaEngine.release()
+                if (english && subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true)) {
+                    OfflineEnglishModel.preload(appContext)
+                }
+            }
+            if (english && subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true)) {
                 EdgeProjection.preload(scope, appContext)
             }
         }
@@ -316,6 +350,7 @@ class NlpManager(
             )
     }
 
+    @Synchronized
     fun suggest(subtype: Subtype, content: EditorContent) {
         if (!EditorCompatibilityPolicy.snapshot(editorInstance.activeInfo).allowsImeSuggestions) {
             clearSuggestions()
@@ -342,13 +377,21 @@ class NlpManager(
             ),
             keyVariation = keyboardManager.activeState.keyVariation,
         )
+        val variation = keyboardManager.activeState.keyVariation
         activeSuggestionJob?.cancel()
         activeSuggestionJob = scope.launch {
+            val eligible = requestPrivacy.wordSuggestionEnabled && !requestPrivacy.isPrivateSession &&
+                !requestPrivacy.isEditorSensitive && !requestPrivacy.isPasswordEditor &&
+                !content.selection.isSelectionMode && subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId &&
+                MultilingualPredictions.eligible(subtype.primaryLocale.language, variation, content.textBeforeSelection)
+            val mode = if (eligible) prefs.suggestion.typingMode.get() else TypingMode.ENGLISH
+            val engine = if (eligible) prefs.suggestion.predictionEngine.get() else PredictionEngine.ONNX
             val edge = if (
                 requestPrivacy.wordSuggestionEnabled && !requestPrivacy.isPasswordEditor &&
                 !requestPrivacy.isPrivateSession && !requestPrivacy.isEditorSensitive &&
                 // Accepted candidates can have a pending space. Match the Latin provider's word boundary.
                 prefs.suggestion.nextWordPrediction.get() && content.autoCommitWord().isBlank() &&
+                !MultilingualPredictions.bilingual(mode, content.textBeforeSelection) &&
                 subtype.nlpProviders.suggestion == LatinLanguageProvider.ProviderId &&
                 subtype.primaryLocale.languageTag().equals("en-US", ignoreCase = true)
             ) {
@@ -389,7 +432,11 @@ class NlpManager(
             }
             val suggestions = if (suggestionsEnabled) {
                 OffensiveWordPolicy.filterCandidates(
-                    candidates = suggestionProvider.suggest(
+                    candidates = if (eligible && suggestionProvider is LatinLanguageProvider && currentWord.isBlank()) {
+                        suggestionProvider.nextWordSuggestions(
+                            subtype, content, 8, requestPrivacy.isPrivateSession, mode, engine,
+                        )
+                    } else suggestionProvider.suggest(
                         subtype = subtype,
                         content = content,
                         maxCandidateCount = 8,
@@ -451,6 +498,12 @@ class NlpManager(
                     },
                 )
             } else wordSuggestions
+            val scriptSuggestions = if (mode == TypingMode.ENGLISH) displayed else {
+                OffensiveWordPolicy.filterCandidates(
+                    candidates = MultilingualPredictions.present(mode, currentWord, displayed),
+                    tier = requestPrivacy.offensiveFilterTier,
+                )
+            }
             if (typingTraceRecorder.isEnabled()) {
                 typingTraceRecorder.recordSuggestion(
                     content = content,
@@ -487,7 +540,10 @@ class NlpManager(
                 null
             }
             internalSuggestionsGuard.withLock {
-                if (internalSuggestions.first < requestId) {
+                if (internalSuggestions.first < requestId && suggestionsRequestCounter.get() == requestId &&
+                    editorInstance.activeInfo === editorInfo &&
+                    keyboardManager.activeState.isIncognitoMode == requestPrivacy.isPrivateSession
+                ) {
                     internalCandidateSignals = candidateSignals
                     internalSuggestionsRankedFor = content.candidateWordKey()
                     typedWordKnowledge.record(
@@ -496,7 +552,7 @@ class NlpManager(
                         known = (typedWordKnown && !typedWordLooksLikeSlip).takeIf { suggestionsEnabled },
                     )
                     val merged = InternalSuggestionOrder.merge(
-                        wordSuggestions = EdgeProjection.apply(displayed, edge?.get()),
+                        wordSuggestions = EdgeProjection.apply(scriptSuggestions, edge?.get()),
                         emojiSuggestions = emojiSuggestions,
                         ghostTextCandidate = ghostTextCandidate,
                         composingText = content.composingText,
@@ -564,7 +620,16 @@ class NlpManager(
         }
     }
 
+    /** Explicit field or privacy boundary. Ordinary edits keep the model's reusable prefix. */
+    @Synchronized
+    fun resetPredictionContext() {
+        clearSuggestions()
+        GemmaEngine.resetContext()
+    }
+
+    @Synchronized
     fun clearSuggestions() {
+        activeSuggestionJob?.cancel()
         glideAlternativeSession.clear()
         learnedWordForgetOffer.clear()
         val requestId = suggestionsRequestCounter.incrementAndGet()

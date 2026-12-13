@@ -39,6 +39,8 @@ import dev.patrickgold.florisboard.ime.media.emoji.EmojiSkinTone
 import dev.patrickgold.florisboard.ime.smartcompose.AddonConsentState
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionType
 import dev.patrickgold.florisboard.ime.nlp.SpellingLanguageMode
+import dev.patrickgold.florisboard.ime.nlp.wm.PredictionEngine
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingMode
 import dev.patrickgold.florisboard.ime.smartbar.CandidatesDisplayMode
 import dev.patrickgold.florisboard.ime.smartbar.ExtendedActionsPlacement
 import dev.patrickgold.florisboard.ime.smartbar.IncognitoDisplayMode
@@ -99,6 +101,14 @@ open class SuggestionPrefs : PreferenceModel() {
     val forceIncognitoModeFromDynamic = boolean(
         key = "suggestion__force_incognito_mode_from_dynamic",
         default = false,
+    )
+    val typingMode = enum(
+        key = "suggestion__typing_mode",
+        default = TypingMode.ENGLISH,
+    )
+    val predictionEngine = enum(
+        key = "suggestion__prediction_engine",
+        default = PredictionEngine.ONNX,
     )
     val nextWordPrediction = boolean(
         key = "suggestion__next_word_prediction",

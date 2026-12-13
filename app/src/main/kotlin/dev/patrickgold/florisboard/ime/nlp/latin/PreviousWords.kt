@@ -18,7 +18,7 @@ package dev.patrickgold.florisboard.ime.nlp.latin
 
 /** The words before the cursor that next-word prediction reads its context from. */
 internal object PreviousWords {
-    private const val SENTENCE_BOUNDARY_CHARS = ".!?…\n"
+    private const val SENTENCE_BOUNDARY_CHARS = ".!?…।॥\n"
 
     /**
      * The [depth]th word before the cursor in the current sentence, or null. A sentence end or a
@@ -48,5 +48,8 @@ internal object PreviousWords {
         return lastFound
     }
 
-    private fun Char.isWordChar(): Boolean = isLetter() || this == '\'' || this == '-'
+    private fun Char.isWordChar(): Boolean =
+        isLetter() || this == '\'' || this == '-' || this == '\u200c' || this == '\u200d' ||
+            (this in '\u0980'..'\u09ff' &&
+                (category == CharCategory.NON_SPACING_MARK || category == CharCategory.COMBINING_SPACING_MARK))
 }

@@ -37,6 +37,9 @@ import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.TypingContextExtractor
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.context.ContextModelStore
+import dev.patrickgold.florisboard.ime.nlp.wm.MultilingualPredictions
+import dev.patrickgold.florisboard.ime.nlp.wm.PredictionEngine
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingMode
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -325,19 +328,22 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             .take(maxCandidateCount)
     }
 
-    private suspend fun nextWordSuggestions(
+    internal suspend fun nextWordSuggestions(
         subtype: Subtype,
         content: EditorContent,
         maxCandidateCount: Int,
         isPrivateSession: Boolean,
+        mode: TypingMode = TypingMode.ENGLISH,
+        engine: PredictionEngine = PredictionEngine.ONNX,
     ): List<SuggestionCandidate> {
         val prefs by FlorisPreferenceStore
         if (!prefs.suggestion.nextWordPrediction.get()) return emptyList()
         if (isPrivateSession) return emptyList()
         if (maxCandidateCount <= 0) return emptyList()
         val before = content.textBeforeSelection
-        val prevWord = previousWordOf(before)
-        val prev2Word = previousWordOf(before, depth = 2)
+        val history = MultilingualPredictions.context(before, mode)
+        val prevWord = history.lastOrNull()
+        val prev2Word = history.getOrNull(history.lastIndex - 1)
         val bigramStore = PersonalBigramStore.get(appContext)
         val trigramStore = PersonalTrigramStore.get(appContext)
         val nextWordContext = prevWord?.let { word ->
@@ -347,15 +353,23 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             )
         }
         val locale = subtype.primaryLocale
-        if (prevWord != null && locale.languageTag().equals("en-US", ignoreCase = true) && maxCandidateCount >= 3) {
-            val history = (1..8).mapNotNull { previousWordOf(before, it) }.asReversed()
-            val forecast = OfflineEnglishModel.predict(appContext, history)
+        val bilingual = MultilingualPredictions.bilingual(mode, before)
+        if (prevWord != null && maxCandidateCount >= 3 && (bilingual ||
+                locale.languageTag().equals("en-US", ignoreCase = true) ||
+                engine == PredictionEngine.GEMMA && locale.language == "en")
+        ) {
+            val forecast = MultilingualPredictions.forecast(appContext, history, bilingual, engine)
             if (forecast != null) {
                 val pairs = bigramStore.rankedContinuations(prevWord, locale, 8)
                 val triples = prev2Word?.let {
                     trigramStore.rankedContinuations(it, prevWord, locale, 8)
                 }.orEmpty()
-                val choices = OfflineContinuations.combine(forecast, pairs, triples) { first ->
+                // Back off to the strongest learned pair if the bilingual or Gemma
+                // beam is weak and this exact two-word history has never been seen.
+                val personalForecast = if (triples.isEmpty() && (bilingual || engine == PredictionEngine.GEMMA)) {
+                    forecast.copy(hasHistory = false)
+                } else forecast
+                val choices = OfflineContinuations.combine(personalForecast, pairs, triples) { first ->
                     trigramStore.rankedContinuations(prevWord, first, locale, 1).firstOrNull()
                 }
                 return choices.filter { choice ->
@@ -489,9 +503,6 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
     }
 
-    private fun previousWordOf(textBeforeCursor: String, depth: Int = 1): String? =
-        PreviousWords.inSentence(textBeforeCursor, depth)
-
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
         // We can use flogDebug, flogInfo, flogWarning and flogError for debug logging, which is a wrapper for Logcat
         flogDebug { candidate.toString() }
@@ -504,10 +515,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     override suspend fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {
         flogDebug { candidate.toString() }
         if (!candidate.isEligibleForUserRemoval) return false
-        val word = candidate.text.toString()
+        val nextWordContext = (candidate as? WordSuggestionCandidate)?.nextWordContext
+        val word = nextWordContext?.sourceWord ?: candidate.text.toString()
         if (word.isBlank()) return false
         val locale = subtype.primaryLocale
-        val nextWordContext = (candidate as? WordSuggestionCandidate)?.nextWordContext
         if (nextWordContext != null) {
             return withContext(Dispatchers.IO) {
                 if (candidate.isPersonalContinuation && ' ' in word) {

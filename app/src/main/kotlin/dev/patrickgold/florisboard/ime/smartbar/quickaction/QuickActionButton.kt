@@ -16,7 +16,9 @@
 
 package dev.patrickgold.florisboard.ime.smartbar.quickaction
 
+import android.icu.text.BreakIterator
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -26,12 +28,16 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import dev.patrickgold.florisboard.ime.theme.imeActionIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +48,8 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.patrickgold.compose.tooltip.PlainTooltip
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
@@ -49,6 +57,7 @@ import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.computeImageVector
 import dev.patrickgold.florisboard.ime.keyboard.computeLabel
 import dev.patrickgold.florisboard.ime.smartbar.SmartbarAccessibilityLabels
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import org.florisboard.lib.compose.stringRes
@@ -75,6 +84,8 @@ fun QuickActionButton(
     val inputFeedbackController = LocalInputFeedbackController.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val hasModePicker = type == QuickActionBarType.INTERACTIVE_BUTTON &&
+        action.keyData().code == KeyCode.LANGUAGE_SWITCH && !evaluator.state.isSmartbarOnlyMode
     val isEnabled = type == QuickActionBarType.EDITOR_TILE || evaluator.evaluateEnabled(action.keyData())
     val elementName = when (type) {
         QuickActionBarType.INTERACTIVE_BUTTON -> FlorisImeUi.SmartbarActionKey
@@ -84,7 +95,7 @@ fun QuickActionButton(
     val attributes = mapOf(FlorisImeUi.Attr.Code to action.keyData().code)
     val selector = when {
         isPressed -> SnyggSelector.PRESSED
-        !isEnabled -> SnyggSelector.DISABLED
+        !isEnabled && !hasModePicker -> SnyggSelector.DISABLED
         else -> null
     }
 
@@ -113,14 +124,19 @@ fun QuickActionButton(
         fallback = stringRes(R.string.a11y__smartbar_action__fallback),
     )
     val isActionActivatable = isEnabled && type != QuickActionBarType.EDITOR_TILE
-    PlainTooltip(actionTooltip, enabled = type == QuickActionBarType.INTERACTIVE_BUTTON) {
+    val overflowTile = type == QuickActionBarType.INTERACTIVE_TILE
+    PlainTooltip(actionTooltip, enabled = type == QuickActionBarType.INTERACTIVE_BUTTON && !hasModePicker) {
         SnyggBox(
             elementName = elementName,
             attributes = attributes,
             selector = selector,
-            modifier = modifier,
-            clickAndSemanticsModifier = Modifier
-                .aspectRatio(1f)
+            modifier = if (overflowTile) {
+                modifier.clip(RoundedCornerShape(12.dp)).background(overflowColors().surface)
+            } else modifier,
+            clickAndSemanticsModifier = if (hasModePicker) {
+                typingModeGlobeModifier(action, actionA11yLabel, isEnabled, interactionSource)
+            } else Modifier
+                .then(if (overflowTile) Modifier.fillMaxWidth().heightIn(min = 58.dp) else Modifier.aspectRatio(1f))
                 .semantics {
                     contentDescription = actionA11yLabel
                     role = Role.Button
@@ -241,7 +257,9 @@ fun QuickActionButton(
                         elementName = "$elementName-text",
                         attributes = attributes,
                         selector = selector,
-                        text = action.computeDisplayName(evaluator = evaluator),
+                        text = actionDisplayName,
+                        fontSizeOverride = if (overflowTile) 12.sp else null,
+                        shrinkToFitMinScale = if (overflowTile) 0.85f else null,
                     )
                 }
             }
@@ -256,8 +274,8 @@ fun QuickActionButton(
  */
 internal fun insertTextKeyLabel(text: String): String {
     if (text.isEmpty() || text[0].isWhitespace()) return "?"
-    val graphemes = java.text.BreakIterator.getCharacterInstance()
+    val graphemes = BreakIterator.getCharacterInstance()
     graphemes.setText(text)
     val end = graphemes.next()
-    return if (end == java.text.BreakIterator.DONE) text else text.substring(0, end)
+    return if (end == BreakIterator.DONE) text else text.substring(0, end)
 }

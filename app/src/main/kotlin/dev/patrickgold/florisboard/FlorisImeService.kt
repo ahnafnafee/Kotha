@@ -375,6 +375,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     private var lastPhysicalKeyboardVisibilitySummary: String? = null
     private val screenshotHistory by lazy { clipboardManager().value.screenshots }
     private val flagSecureIncognitoModeChangedListener: (Boolean) -> Unit = {
+        nlpManager.resetPredictionContext()
         reapplyFlagSecureForCurrentField()
     }
 
@@ -609,6 +610,8 @@ class FlorisImeService : LifecycleInputMethodService() {
             flogWarning(LogTopic.IMS_EVENTS) { "savePendingLearning() failed: $e" }
         }
         screenshotHistory.input(null)
+        // Android can destroy the service without delivering the final finish-input event.
+        nlpManager.resetPredictionContext()
         keyboardManager.clearIncognitoModeChangedListener(flagSecureIncognitoModeChangedListener)
         FlorisImeServiceReference = WeakReference(null)
         super.onDestroy()
@@ -618,7 +621,10 @@ class FlorisImeService : LifecycleInputMethodService() {
         flogInfo { "restarting=$restarting info=${info?.debugSummarize()}" }
         if (!restarting) NlpInlineAutofill.clearInlineSuggestions()
         super.onStartInput(info, restarting)
-        if (info == null) return
+        if (info == null) {
+            nlpManager.resetPredictionContext()
+            return
+        }
         val editorInfo = FlorisEditorInfo.wrap(info)
         editorInstance.handleStartInput(editorInfo)
         // After v1.8.110, `voiceInputManager.startListening` deliberately
@@ -863,6 +869,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         screenshotHistory.input(null)
         flagSecureEditorInfo = null
         keyboardManager.abandonTextEntry()
+        // Hiding the view can leave the input connection alive until the same field is reopened.
+        if (!finishingInput) nlpManager.resetPredictionContext()
         editorInstance.handleFinishInputView()
     }
 

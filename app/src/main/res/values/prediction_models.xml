@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_mode_picker">Choose typing mode</string>
+    <string name="typing_mode_current">Typing mode · %1$s</string>
+    <string name="typing_mode_label">Typing mode</string>
+    <string name="typing_mode_english">English</string>
+    <string name="typing_mode_banglish">Banglish</string>
+    <string name="typing_mode_phonetic">Bangla Phonetic</string>
+    <string name="typing_mode_mixed">Mixed</string>
+    <string name="typing_mode_english_summary">Keep English spelling and corrections.</string>
+    <string name="typing_mode_banglish_summary">Write Bengali in Latin letters, as in “ami bhalo achi”.</string>
+    <string name="typing_mode_phonetic_summary">Type Bengali phonetically. For example, “ami” becomes “আমি”.</string>
+    <string name="typing_mode_mixed_summary">Use Bengali and English together, as in “আমি university তে যাচ্ছি”.</string>
+    <string name="typing_models_title">Languages and prediction</string>
+    <string name="typing_banglish_ready">English and Banglish model available offline</string>
+    <string name="typing_banglish_unavailable">English and Banglish model unavailable in this build</string>
+    <string name="typing_prediction_engine">English prediction engine</string>
+    <string name="typing_prediction_onnx">ONNX</string>
+    <string name="typing_prediction_gemma">Gemma 3 270M</string>
+    <string name="typing_prediction_hypa">Hypa SmolLM 135M</string>
+    <string name="typing_hypa_download">Download Hypa SmolLM 135M</string>
+    <string name="typing_hypa_download_summary">Open Hugging Face in your browser. Save the 105 MB Q4_K_M GGUF file, then import it below.</string>
+    <string name="typing_hypa_verified">Hypa SmolLM 135M Q4_K_M · SHA-256 verified</string>
+    <string name="typing_model_replace">The new file replaces the installed GGUF model only after verification. Your learned words stay intact.</string>
+    <string name="typing_gemma_download">Download Gemma model</string>
+    <string name="typing_gemma_download_summary">Open Hugging Face in your browser. Save the 292 MB Q8_0 GGUF file, then import it below.</string>
+    <string name="typing_gemma_unavailable">GGUF prediction requires a compatible native runtime on this device.</string>
+    <string name="typing_gemma_import">Import GGUF model</string>
+    <string name="typing_gemma_import_summary">Verify and activate the downloaded Gemma or Hypa file. It stays on this device.</string>
+    <string name="typing_gemma_importing">Verifying and loading the model…</string>
+    <string name="typing_gemma_verified">Gemma 3 270M Q8_0 · SHA-256 verified</string>
+    <string name="typing_gemma_remove">Remove GGUF model</string>
+    <string name="typing_gemma_remove_question">Switch to ONNX and remove the keyboard’s copy? The original download and your learned words stay on this device.</string>
+    <string name="typing_gemma_wrong_file">Choose a complete Gemma 3 270M Q8_0 or Hypa SmolLM 135M Q4_K_M file from the download links.</string>
+    <string name="typing_gemma_load_error">The verified model could not be loaded on this device.</string>
+    <string name="typing_gemma_import_error">Could not import the model. Check the file and available storage.</string>
+    <string name="typing_gemma_remove_error">Could not remove the local model.</string>
+    <string name="typing_gemma_open_error">No app could open this link or file picker.</string>
+</resources>

@@ -108,6 +108,7 @@ class PerAppAccentController(context: Context) {
     }
 
     private fun updateDiscoveryHint(packageName: String?, perAppAccentEnabled: Boolean) {
+        if (!prefs.theme.perAppAccentPrompt.get()) return
         val currentState = prefs.theme.perAppAccentDiscoveryHintState.get()
         val nextState = discoveryHintTracker.observe(
             packageName = packageName,

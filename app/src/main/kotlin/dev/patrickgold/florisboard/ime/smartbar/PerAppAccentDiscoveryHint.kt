@@ -16,18 +16,25 @@
 
 package dev.patrickgold.florisboard.ime.smartbar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.smartbar.quickaction.overflowColors
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.theme.PerAppAccentDiscoveryHintState
 import kotlinx.coroutines.launch
@@ -39,6 +46,7 @@ import org.florisboard.lib.snygg.ui.SnyggText
 fun PerAppAccentDiscoveryHint(modifier: Modifier = Modifier) {
     val prefs by FlorisPreferenceStore
     val scope = rememberCoroutineScope()
+    val colors = overflowColors()
 
     fun dismiss() {
         scope.launch {
@@ -51,32 +59,40 @@ fun PerAppAccentDiscoveryHint(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SnyggText(
-            elementName = FlorisImeUi.SmartbarCandidateWordText.elementName,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1.7f),
             text = stringRes(R.string.ime__per_app_accent_hint__message),
+            colorOverride = colors.foreground,
+            fontSizeOverride = 14.sp,
+            shrinkToFitMinScale = 0.8f,
         )
-        SnyggText(
-            elementName = FlorisImeUi.SmartbarCandidateWordText.elementName,
-            modifier = Modifier
-                .clickable(role = Role.Button) {
-                    scope.launch {
-                        prefs.theme.perAppAccentEnabled.set(true)
-                        prefs.theme.perAppAccentDiscoveryHintState.set(PerAppAccentDiscoveryHintState.DISMISSED)
-                    }
-                }
-                .padding(8.dp),
-            text = stringRes(R.string.ime__per_app_accent_hint__enable),
-        )
-        SnyggText(
-            elementName = FlorisImeUi.SmartbarCandidateWordSecondaryText.elementName,
-            modifier = Modifier
-                .clickable(role = Role.Button, onClick = ::dismiss)
-                .padding(8.dp),
-            text = stringRes(R.string.ime__per_app_accent_hint__dismiss),
-        )
+        @Composable
+        fun HintAction(label: Int, primary: Boolean, onClick: () -> Unit) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(vertical = 6.dp)
+                    .clip(CircleShape)
+                    .background(if (primary) colors.accent else colors.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                SnyggText(
+                    text = stringRes(label),
+                    colorOverride = if (primary) colors.onAccent else colors.foreground,
+                    fontSizeOverride = 14.sp,
+                    shrinkToFitMinScale = 0.8f,
+                )
+            }
+        }
+        HintAction(R.string.ime__per_app_accent_hint__enable, primary = true) {
+            scope.launch {
+                prefs.theme.perAppAccentEnabled.set(true)
+                prefs.theme.perAppAccentDiscoveryHintState.set(PerAppAccentDiscoveryHintState.DISMISSED)
+            }
+        }
+        HintAction(R.string.ime__per_app_accent_hint__dismiss, primary = false, onClick = ::dismiss)
     }
 }

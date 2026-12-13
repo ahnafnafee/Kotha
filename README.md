@@ -282,7 +282,7 @@ so cancellation or a failed selected section rolls live data back.
 
 ## Migrating from SwiftKey
 
-[Migration guide](docs/SwiftKeyMigration.md) · [Prediction models and ranking](docs/PredictionModels.md) · [Learning backups](docs/LearningBackup.md) · [Keyboard, lighting and audio](docs/KeyboardExperience.md) · [Verification](docs/MigrationVerification.md)
+[Migration guide](docs/SwiftKeyMigration.md) · [Prediction models and ranking](docs/PredictionModels.md) · [Multilingual typing](docs/MultilingualTyping.md) · [Learning backups](docs/LearningBackup.md) · [Keyboard, lighting and audio](docs/KeyboardExperience.md) · [Verification](docs/MigrationVerification.md)
 
 In **Settings → Personal dictionary → Import**, select the downloaded SwiftKey OneDrive ZIP, its `vocabulary.txt` file, or an older `swiftkey-cloud.json` export. The OneDrive import copies the learned words. To seed next-word suggestions as well, open the personal dictionary menu, choose **Import SwiftKey predictions (US English ZIP)** and select the same ZIP. This supports the US English Fluency v7 model with its matching vocabulary. It adds the strongest available pairs and triples within the local history limits, keeps existing entries and respects rejected suggestions. Repeating the import skips existing patterns. Reset learned typing data to clear the combined history. The parser has cumulative-byte limits, post-import confirmation with rollback, and an encrypted SwiftFloris export/import round-trip for users moving their local dictionary between installs. The optional Android system dictionary is browse-only in SwiftFloris; use Android's system dictionary settings to add, edit, or remove shared entries.
 

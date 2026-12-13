@@ -57,6 +57,18 @@
         "direction": "ltr"
       },
       {
+        "id": "bengali_probhat",
+        "label": "বাংলা (Probhat)",
+        "authors": [ "SwiftFloris Contributors" ],
+        "direction": "ltr"
+      },
+      {
+        "id": "bengali_jatiya",
+        "label": "বাংলা (Jatiya)",
+        "authors": [ "SwiftFloris Contributors" ],
+        "direction": "ltr"
+      },
+      {
         "id": "hindi_in",
         "label": "हिंदी",
         "authors": [ "npnpatidar" ],

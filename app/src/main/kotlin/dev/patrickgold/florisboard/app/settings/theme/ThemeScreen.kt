@@ -202,6 +202,14 @@ fun ThemeScreen() = FlorisScreen {
                 title = stringRes(R.string.pref__theme__per_app_accent_enabled__label),
                 summary = stringRes(R.string.pref__theme__per_app_accent_enabled__summary),
             )
+            val hintState by prefs.theme.perAppAccentDiscoveryHintState.collectAsState()
+            if (!perAppAccentEnabled && hintState != PerAppAccentDiscoveryHintState.DISMISSED) {
+                SwitchPreference(
+                    pref = prefs.theme.perAppAccentPrompt,
+                    icon = Icons.Default.ColorLens,
+                    title = stringRes(R.string.pref__theme__per_app_accent_prompt),
+                )
+            }
         }
     }
 }

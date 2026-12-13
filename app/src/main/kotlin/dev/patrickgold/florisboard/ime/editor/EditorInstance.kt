@@ -42,6 +42,10 @@ import dev.patrickgold.florisboard.ime.profile.PerAppKeyboardProfiles
 import dev.patrickgold.florisboard.ime.profile.PerAppSuggestionAggressiveness
 import dev.patrickgold.florisboard.ime.profile.ResolvedPerAppKeyboardProfile
 import dev.patrickgold.florisboard.ime.security.AdvancedProtectionPolicy
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingEdit
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingMode
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingPolicy
+import dev.patrickgold.florisboard.ime.smartcompose.SensitiveFieldGuard
 import dev.patrickgold.florisboard.ime.text.composing.Appender
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
@@ -68,6 +72,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     private val activeState get() = keyboardManager.activeState
     val autoSpace = AutoSpaceState()
     private var pendingDot: AddressSpacing.PendingDot? = null
+    private var typingEdit: TypingEdit? = null
     val phantomSpace = PhantomSpaceState()
     val massSelection = MassSelectionState()
 
@@ -80,11 +85,10 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         // field's own contract is applied here as well. Without it the
         // composing, key-variation and incognito decisions of the previous
         // field stayed in force for the new one.
-        val editorContract = applyFieldContract(editorInfo)
+        applyFieldContract(editorInfo)
+        typingEdit = null
+        nlpManager.resetPredictionContext()
         super.handleStartInput(editorInfo)
-        if (!editorContract.allowsImeSuggestions) {
-            nlpManager.clearSuggestions()
-        }
     }
 
     /**
@@ -146,7 +150,15 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
         // Set the contract before the superclass starts asynchronous content
         // generation (see applyFieldContract).
+        val wasPrivate = activeState.isIncognitoMode
         val editorContract = applyFieldContract(editorInfo)
+        // A view-only resync can replace the editor without a matching start-input event.
+        if (wasPrivate != activeState.isIncognitoMode || activeInfo.packageName != editorInfo.packageName ||
+            activeInfo.base.fieldId != editorInfo.base.fieldId || activeInfo.inputAttributes.raw != editorInfo.inputAttributes.raw ||
+            activeInfo.imeOptions.raw != editorInfo.imeOptions.raw
+        ) {
+            nlpManager.resetPredictionContext()
+        }
         keyboardManager.setKeyboardModeForEditor(keyboardMode)
         super.handleStartInputView(editorInfo, isRestart)
         keyboardManager.configureNumericPasswordScramble(
@@ -192,7 +204,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun reevaluateIncognitoMode() {
         val editorInfo = activeInfo
         val profile = activePerAppProfile(editorInfo.packageName)
-        activeState.isIncognitoMode = resolveIncognitoFor(editorInfo, profile)
+        val incognito = resolveIncognitoFor(editorInfo, profile)
+        if (incognito != activeState.isIncognitoMode) {
+            activeState.isIncognitoMode = incognito
+            nlpManager.resetPredictionContext()
+        }
     }
 
     override fun handleSelectionUpdate(
@@ -233,6 +249,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success or if the selection is already at specified position, false otherwise.
      */
     fun setSelection(start: Int, end: Int): Boolean {
+        typingEdit = null
         pendingDot = null
         autoSpace.setInactive()
         phantomSpace.setInactive()
@@ -275,7 +292,63 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         )
     }
 
+    /** Called by the boundary handler before inserting a space, punctuation or newline. */
+    internal fun applyTypingMode(boundary: String): Boolean {
+        val pending = typingEdit
+        typingEdit = null
+        val mode = activeTypingMode()
+        if (mode == TypingMode.ENGLISH || phantomSpace.isActive || !canReplaceCurrentWord()) return false
+        val content = activeContent
+        val word = content.currentWordText
+        if (!TypingPolicy.isRomanWord(word)) return false
+        // A user who reverted a conversion can now commit the literal spelling with the same key.
+        if (pending?.restored == true &&
+            pending.matchingSuffix(mode, content.selection.start, content.textBeforeSelection) == word
+        ) return true
+        if (!TypingPolicy.isStandalone(content.textBeforeSelection, content.textAfterSelection, word)) return true
+        val converted = TypingPolicy.replacement(mode, word) ?: return true
+        if (replaceCurrentWord(converted)) {
+            typingEdit = TypingEdit(mode, content.currentWord.start, word, converted, boundary)
+        }
+        return true
+    }
+
+    internal fun activeTypingMode(): TypingMode {
+        val mode = prefs.suggestion.typingMode.get()
+        if (mode == TypingMode.ENGLISH || activeState.isIncognitoMode ||
+            (activeState.keyVariation != KeyVariation.NORMAL && activeState.keyVariation != KeyVariation.ALL) ||
+            activeInfo.isRawInputEditor ||
+            activeInfo.inputAttributes.type != InputAttributes.Type.TEXT ||
+            SensitiveFieldGuard.isSensitive(activeInfo.inputAttributes.raw, activeInfo.imeOptions.raw)
+        ) return TypingMode.ENGLISH
+        return when (subtypeManager.activeSubtype.primaryLocale.language) {
+            "en", "bn" -> mode
+            else -> TypingMode.ENGLISH
+        }
+    }
+
+    private fun undoTypingEdit(edit: TypingEdit): Boolean {
+        if (edit.restored) return false
+        val content = activeContent
+        val suffix = edit.matchingSuffix(
+            activeTypingMode(), content.selection.start, content.textBeforeSelection,
+        ) ?: return false
+        if (!replaceTypedSuffix(suffix, edit.literal, restoreTyping = true)) return false
+        typingEdit = edit.copy(restored = true)
+        return true
+    }
+
+    override fun onCommitAdjacencyBroken() {
+        typingEdit = null
+    }
+
+    override fun handleFinishInput() {
+        nlpManager.resetPredictionContext()
+        super.handleFinishInput()
+    }
+
     override fun commitChar(char: String): Boolean {
+        if (typingEdit?.boundary != char) typingEdit = null
         val content = activeContent
         val normal = activeState.keyVariation == KeyVariation.NORMAL && !activeInfo.isRawInputEditor &&
             content.selection.isValid && content.selection.isCursorMode
@@ -346,6 +419,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     override fun commitText(text: String): Boolean {
+        if (typingEdit?.boundary != text) typingEdit = null
         pendingDot = null
         val isPhantomSpaceActive = phantomSpace.determine(text)
         autoSpace.setInactive()
@@ -383,6 +457,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     fun commitCompletion(candidate: SuggestionCandidate): Boolean {
+        typingEdit = null
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         // Composing is force-disabled in password fields, so the commitText
@@ -591,6 +666,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        val edit = typingEdit
+        typingEdit = null
+        if (unit == OperationUnit.CHARACTERS && edit != null && content.selection.isCursorMode &&
+            undoTypingEdit(edit)
+        ) return true
         return if (content.selection.isSelectionMode) {
             commitText("")
         } else runBlocking {
@@ -609,6 +689,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val content = activeContent
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        typingEdit = null
         return if (content.selection.isSelectionMode) {
             commitText("")
         } else runBlocking {

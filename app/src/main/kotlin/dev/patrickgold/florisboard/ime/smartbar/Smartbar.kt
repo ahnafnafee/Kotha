@@ -63,6 +63,7 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionButton
+import dev.patrickgold.florisboard.ime.smartbar.quickaction.OverflowHeading
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsRow
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.ToggleOverflowPanelAction
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
@@ -179,8 +180,9 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
     val shouldAnimate by prefs.smartbar.sharedActionsExpandWithAnimation.collectAsState()
     val perAppAccentEnabled by prefs.theme.perAppAccentEnabled.collectAsState()
     val perAppAccentDiscoveryHintState by prefs.theme.perAppAccentDiscoveryHintState.collectAsState()
+    val promptEnabled by prefs.theme.perAppAccentPrompt.collectAsState()
     val shouldShowPerAppAccentHint =
-        !perAppAccentEnabled && perAppAccentDiscoveryHintState == PerAppAccentDiscoveryHintState.READY
+        promptEnabled && !perAppAccentEnabled && perAppAccentDiscoveryHintState == PerAppAccentDiscoveryHintState.READY
 
     @Composable
     fun SharedActionsToggle() {
@@ -226,6 +228,11 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
 
     @Composable
     fun SuggestionsContent(modifier: Modifier = Modifier) {
+        val state by keyboardManager.activeState.collectAsState()
+        if (state.isActionsOverflowVisible) {
+            OverflowHeading(modifier) { keyboardManager.activeState.isActionsOverflowVisible = false }
+            return
+        }
         when (SmartbarSuggestionsSlot.pick(shouldShowInlineSuggestionsUi, shouldShowPerAppAccentHint)) {
             SmartbarSuggestionsSlot.INLINE_AUTOFILL -> if (AndroidVersion.ATLEAST_API30_R) {
                 InlineSuggestionsUi(inlineSuggestions, modifier)
@@ -378,8 +385,8 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                     ExtendedActionsToggle()
                     CenterContent()
                     StickyAction()
-                    // Balance prediction slots only. Autofill owns all space after the toggle.
-                    if (!shouldShowInlineSuggestionsUi && isFluentTheme() &&
+                    // Only predictions need a counterweight opposite the toggle.
+                    if (!shouldShowInlineSuggestionsUi && !shouldShowPerAppAccentHint && isFluentTheme() &&
                         prefs.smartbar.actionArrangement.collectAsState().value.stickyAction == null
                     ) {
                         Box(Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(0.67f))

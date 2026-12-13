@@ -68,6 +68,9 @@ import dev.patrickgold.florisboard.ime.nlp.LearnedWordForgetSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionPrivacyPolicy
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.wm.BengaliPhonetic
+import dev.patrickgold.florisboard.ime.nlp.wm.TypingMode
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
@@ -609,12 +612,22 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             // The user explicitly chose this candidate (or auto-commit chose it on their
             // behalf). Reinforce its weight in the personal dictionary so it ranks higher
             // next time. Skipped in incognito.
-            if (candidate is dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate &&
-                candidate.isPersonalContinuation && ' ' in candidate.text
-            ) {
-                candidate.text.toString().split(' ').forEach { learnIfAllowed(it) }
+            val word = candidate as? WordSuggestionCandidate
+            val text = candidate.text.toString()
+            val translated = word != null && text.any { it in '\u0980'..'\u09ff' } &&
+                editorInstance.activeTypingMode() in listOf(TypingMode.PHONETIC, TypingMode.MIXED)
+            if (translated) {
+                // Keep the personal sequence in the same alphabet as the prediction history.
+                val source = word?.nextWordContext?.sourceWord
+                if (source != null) {
+                    source.split(' ').forEach { learnIfAllowed(it) }
+                } else {
+                    text.split(' ').forEach { learnIfAllowed(BengaliPhonetic.romanize(it)) }
+                }
+            } else if (word?.isPersonalContinuation == true && ' ' in text) {
+                text.split(' ').forEach { learnIfAllowed(it) }
             } else {
-                learnIfAllowed(candidate.text.toString())
+                learnIfAllowed(text)
             }
         }
         return committed
@@ -1032,6 +1045,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         // Enter ends the word under the cursor like space does, so the last word of a message
         // or line is learned too.
         val typedWordBeforeEnter = editorInstance.activeContent.currentWordText
+        editorInstance.applyTypingMode("\n")
         SpacebarLearnPolicy.typedWordToLearn(typedWordBeforeEnter, candidateCommitted = false)?.let { word ->
             learnTypedWordIfAllowed(
                 word,
@@ -1158,8 +1172,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             typedWordBeforeCommit,
             subtypeManager.activeSubtype.primaryLocale,
         )
-        val candidate = nlpManager.getSpacebarCandidate()
-        val suppressPlainSpace = candidate == null && nlpManager.shouldSuppressPlainSpaceForPrediction()
+        val handled = editorInstance.applyTypingMode(" ")
+        val candidate = if (handled) null else nlpManager.getSpacebarCandidate()
+        val suppressPlainSpace = !handled && candidate == null && nlpManager.shouldSuppressPlainSpaceForPrediction()
         val candidateCommitted = candidate?.let { commitAutoCommitCandidate(it) } ?: false
         SpacebarLearnPolicy.typedWordToLearn(typedWordBeforeCommit, candidateCommitted)
             ?.let { learnTypedWordIfAllowed(it, typedWordKnown) }
@@ -1187,8 +1202,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             typedWordBeforeCommit,
             subtypeManager.activeSubtype.primaryLocale,
         )
-        val candidate = nlpManager.getSpacebarCandidate()
-        val suppressPlainSpace = candidate == null && nlpManager.shouldSuppressPlainSpaceForPrediction()
+        val handled = editorInstance.applyTypingMode(" ")
+        val candidate = if (handled) null else nlpManager.getSpacebarCandidate()
+        val suppressPlainSpace = !handled && candidate == null && nlpManager.shouldSuppressPlainSpaceForPrediction()
         val candidateCommitted = candidate?.let { commitAutoCommitCandidate(it) } ?: false
         SpacebarLearnPolicy.typedWordToLearn(typedWordBeforeCommit, candidateCommitted)
             ?.let { learnTypedWordIfAllowed(it, typedWordKnown) }
@@ -1475,7 +1491,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             else -> {
                 if (activeState.imeUiMode == ImeUiMode.MEDIA) {
                     val text = data.asString(isForDisplay = false)
-                    if (shouldFlushAutoCommitBeforeCommit(data, text)) {
+                    if (shouldFlushAutoCommitBeforeCommit(data, text) &&
+                        editorInstance.activeTypingMode() == TypingMode.ENGLISH
+                    ) {
                         nlpManager.getAutoCommitCandidate()?.let { commitAutoCommitCandidate(it) }
                     }
                     editorInstance.commitText(text)
@@ -1571,8 +1589,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * learned, the same way the space key learns it.
      */
     private fun commitAutoCommitAndLearnBefore(text: String) {
-        if (!WordBoundaryLearnPolicy.endsWord(text)) {
-            nlpManager.getAutoCommitCandidate()?.let { commitAutoCommitCandidate(it) }
+        val english = editorInstance.activeTypingMode() == TypingMode.ENGLISH
+        if (!WordBoundaryLearnPolicy.endsWord(text) && (english || text != "।")) {
+            if (english) nlpManager.getAutoCommitCandidate()?.let { commitAutoCommitCandidate(it) }
             return
         }
         val typedWordBeforeCommit = editorInstance.activeContent.currentWordText
@@ -1580,7 +1599,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             typedWordBeforeCommit,
             subtypeManager.activeSubtype.primaryLocale,
         )
-        val candidateCommitted = nlpManager.getAutoCommitCandidate()?.let { commitAutoCommitCandidate(it) } ?: false
+        val candidateCommitted = if (editorInstance.applyTypingMode(text)) false else {
+            nlpManager.getAutoCommitCandidate()?.let { commitAutoCommitCandidate(it) } ?: false
+        }
         SpacebarLearnPolicy.typedWordToLearn(typedWordBeforeCommit, candidateCommitted)
             ?.let { learnTypedWordIfAllowed(it, typedWordKnown) }
     }

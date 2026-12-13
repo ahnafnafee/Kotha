@@ -30,7 +30,7 @@ class AppPrefsPartitionTest : FunSpec({
     test("partition keeps app preference keys, types, and defaults stable") {
         val rows = FlorisPreferenceModelImpl().toGoldenRows()
 
-        rows shouldHaveSize 222
+        rows shouldHaveSize 225
         rows shouldBe EXPECTED_APP_PREFS_GOLDEN.trimIndent().lines()
     }
 
@@ -292,6 +292,8 @@ suggestion__enabled	b	true
 suggestion__force_incognito_mode_from_dynamic	b	false
 suggestion__incognito_mode	s	DYNAMIC_ON_OFF
 suggestion__next_word_prediction	b	true
+suggestion__prediction_engine	s	ONNX
+suggestion__typing_mode	s	ENGLISH
 sync__channel_id	s	swiftfloris:disabled
 sync__cluster_id	s	<empty>
 sync__device_id	s	<empty>
@@ -312,6 +314,7 @@ theme__mode	s	FOLLOW_SYSTEM
 theme__night_theme_id	s	org.florisboard.themes.my:fluent_dynamic_dark
 theme__per_app_accent_discovery_hint_state	s	COLLECTING
 theme__per_app_accent_enabled	b	false
+theme__per_app_accent_prompt	b	false
 theme__sunrise_time	s	06:00:00.000
 theme__sunset_time	s	18:00:00.000
 voice__custom_commands	s	{}

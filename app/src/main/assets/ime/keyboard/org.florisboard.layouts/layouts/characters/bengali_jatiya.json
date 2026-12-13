@@ -1,0 +1,138 @@
+[
+  [
+    { "$": "shift_state_selector",
+      "default": {"code": 2457, "label": "ঙ"},
+      "shiftedManual": {"code": 2434, "label": "ং"},
+      "capsLock": {"code": 2434, "label": "ং"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2479, "label": "য"},
+      "shiftedManual": {"code": 2527, "label": "য়"},
+      "capsLock": {"code": 2527, "label": "য়"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2465, "label": "ড"},
+      "shiftedManual": {"code": 2466, "label": "ঢ"},
+      "capsLock": {"code": 2466, "label": "ঢ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2474, "label": "প"},
+      "shiftedManual": {"code": 2475, "label": "ফ"},
+      "capsLock": {"code": 2475, "label": "ফ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2463, "label": "ট"},
+      "shiftedManual": {"code": 2464, "label": "ঠ"},
+      "capsLock": {"code": 2464, "label": "ঠ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2458, "label": "চ"},
+      "shiftedManual": {"code": 2459, "label": "ছ"},
+      "capsLock": {"code": 2459, "label": "ছ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2460, "label": "জ"},
+      "shiftedManual": {"code": 2461, "label": "ঝ"},
+      "capsLock": {"code": 2461, "label": "ঝ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2489, "label": "হ", "popup": {"main": {"code": 2493, "label": "ঽ"}}},
+      "shiftedManual": {"code": 2462, "label": "ঞ"},
+      "capsLock": {"code": 2462, "label": "ঞ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2455, "label": "গ"},
+      "shiftedManual": {"code": 2456, "label": "ঘ"},
+      "capsLock": {"code": 2456, "label": "ঘ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2524, "label": "ড়"},
+      "shiftedManual": {"code": 2525, "label": "ঢ়"},
+      "capsLock": {"code": 2525, "label": "ঢ়"}
+    }
+  ],
+  [
+    { "$": "shift_state_selector",
+      "default": {"code": 2499, "label": "ৃ"},
+      "shiftedManual": {"code": 2519, "label": "ৗ"},
+      "capsLock": {"code": 2519, "label": "ৗ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2497, "label": "ু", "popup": {"relevant": [{"code": 2442, "label": "ঊ"}]}},
+      "shiftedManual": {"code": 2498, "label": "ূ"},
+      "capsLock": {"code": 2498, "label": "ূ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2495, "label": "ি", "popup": {"relevant": [{"code": 2440, "label": "ঈ"}]}},
+      "shiftedManual": {"code": 2496, "label": "ী"},
+      "capsLock": {"code": 2496, "label": "ী"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2476, "label": "ব"},
+      "shiftedManual": {"code": 2477, "label": "ভ"},
+      "capsLock": {"code": 2477, "label": "ভ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2509, "label": "্", "popup": {"main": {"code": 2405, "label": "॥"}, "relevant": [{"code": 2510, "label": "ৎ"}, {"code": 8204, "label": "<⁞>"}, {"code": 8205, "label": ">⁞<"}]}},
+      "shiftedManual": {"code": 2404, "label": "।"},
+      "capsLock": {"code": 2404, "label": "।"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2494, "label": "া"},
+      "shiftedManual": {"code": 2437, "label": "অ"},
+      "capsLock": {"code": 2437, "label": "অ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2453, "label": "ক"},
+      "shiftedManual": {"code": 2454, "label": "খ"},
+      "capsLock": {"code": 2454, "label": "খ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2468, "label": "ত"},
+      "shiftedManual": {"code": 2469, "label": "থ"},
+      "capsLock": {"code": 2469, "label": "থ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2470, "label": "দ"},
+      "shiftedManual": {"code": 2471, "label": "ধ"},
+      "capsLock": {"code": 2471, "label": "ধ"}
+    }
+  ],
+  [
+    { "$": "shift_state_selector",
+      "default": {"code": 2433, "label": "ঁ"},
+      "shiftedManual": {"code": 2435, "label": "ঃ"},
+      "capsLock": {"code": 2435, "label": "ঃ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2507, "label": "ো", "popup": {"relevant": [{"code": 2452, "label": "ঔ"}]}},
+      "shiftedManual": {"code": 2508, "label": "ৌ"},
+      "capsLock": {"code": 2508, "label": "ৌ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2503, "label": "ে", "popup": {"relevant": [{"code": 2448, "label": "ঐ"}]}},
+      "shiftedManual": {"code": 2504, "label": "ৈ"},
+      "capsLock": {"code": 2504, "label": "ৈ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2480, "label": "র"},
+      "shiftedManual": {"code": 2482, "label": "ল"},
+      "capsLock": {"code": 2482, "label": "ল"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2472, "label": "ন"},
+      "shiftedManual": {"code": 2467, "label": "ণ"},
+      "capsLock": {"code": 2467, "label": "ণ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2488, "label": "স"},
+      "shiftedManual": {"code": 2487, "label": "ষ"},
+      "capsLock": {"code": 2487, "label": "ষ"}
+    },
+    { "$": "shift_state_selector",
+      "default": {"code": 2478, "label": "ম"},
+      "shiftedManual": {"code": 2486, "label": "শ"},
+      "capsLock": {"code": 2486, "label": "শ"}
+    }
+  ]
+]

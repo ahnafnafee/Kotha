@@ -478,8 +478,11 @@ abstract class AbstractEditorInstance(context: Context) {
         contentGenerationSerial += 1
     }
 
+    protected open fun onCommitAdjacencyBroken() = Unit
+
     private fun notifyCommitAdjacencyBrokenIfNeeded(broken: Boolean) {
         if (broken) {
+            onCommitAdjacencyBroken()
             _commitAdjacencyBrokenFlow.tryEmit(Unit)
         }
     }
@@ -785,9 +788,24 @@ abstract class AbstractEditorInstance(context: Context) {
         selectedTextSuggestion: Boolean = false,
     ): Boolean {
         if (!canReplaceCurrentWord()) return false
+        return replaceTypedSuffix(activeContent.currentWordText, text, selectedTextSuggestion)
+    }
+
+    /** Selection-based replacement also handles a converted word plus its punctuation on undo. */
+    protected fun replaceTypedSuffix(
+        suffix: String,
+        text: String,
+        selectedTextSuggestion: Boolean = false,
+        restoreTyping: Boolean = false,
+    ): Boolean {
         val ic = currentInputConnection() ?: return false
         val content = activeContent
-        val word = content.currentWord
+        if (activeInfo.isRawInputEditor || !content.selection.isCursorMode || suffix.isEmpty() ||
+            content.selection.start < suffix.length || !content.textBeforeSelection.endsWith(suffix)
+        ) return false
+        val word = EditorRange(content.selection.start - suffix.length, content.selection.start)
+        // The restored Latin word is editable, even if its end happens to match the old commit position.
+        if (restoreTyping) _lastCommitPosition.reset()
         val newContent = runBlocking {
             content.generateCopy(
                 selection = EditorRange.cursor(word.start + text.length),
@@ -811,7 +829,7 @@ abstract class AbstractEditorInstance(context: Context) {
         // leaves no expected content claiming text that isn't there. The
         // editor's report can't arrive before this: it's posted to this thread.
         expectedContentQueue.push(newContent)
-        _lastCommitPosition.handleCommit(newContent.selection)
+        if (!restoreTyping) _lastCommitPosition.handleCommit(newContent.selection)
         return true
     }
 
@@ -842,7 +860,10 @@ abstract class AbstractEditorInstance(context: Context) {
             when (scope) {
                 OperationScope.BEFORE_CURSOR -> {
                     val length = when (unit) {
-                        OperationUnit.CHARACTERS -> breakIterators.measureLastUChars(scopeText, n, locale)
+                        OperationUnit.CHARACTERS -> {
+                            val measured = breakIterators.measureLastUChars(scopeText, n, locale)
+                            if (n == 1) BengaliCluster.deleteLength(scopeText, measured) else measured
+                        }
                         OperationUnit.WORDS -> breakIterators.measureLastUWords(scopeText, n, locale)
                     }
                     val selection = content.selection

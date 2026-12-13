@@ -110,6 +110,11 @@ open class ThemePrefs : PreferenceModel() {
         key = "theme__per_app_accent_enabled",
         default = false,
     )
+    // Separate opt-in also suppresses a READY hint carried over from older versions.
+    val perAppAccentPrompt = boolean(
+        key = "theme__per_app_accent_prompt",
+        default = false,
+    )
     val perAppAccentDiscoveryHintState = enum(
         key = "theme__per_app_accent_discovery_hint_state",
         default = PerAppAccentDiscoveryHintState.COLLECTING,

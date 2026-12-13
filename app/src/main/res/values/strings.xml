@@ -660,6 +660,7 @@
     </string>
     <string name="pref__theme__customization__label" comment="Label of the shortcut that opens theme customization">Theme customization</string>
     <string name="pref__theme__customization__summary" comment="Summary of the shortcut that opens theme customization">Create, edit, import, or manage keyboard theme extensions</string>
+    <string name="pref__theme__per_app_accent_prompt">Ask once about app tint after typing in three apps</string>
     <string name="pref__theme__per_app_accent_enabled__label" comment="Preference title">Tint to active app\'s icon</string>
     <string name="pref__theme__per_app_accent_enabled__summary" comment="Preference summary">When typing in an app, tint the keyboard accent to match that app\'s launcher icon.</string>
     <string name="settings__per_app_accent_preview__title" comment="Theme settings preview title">Per-app accent preview</string>

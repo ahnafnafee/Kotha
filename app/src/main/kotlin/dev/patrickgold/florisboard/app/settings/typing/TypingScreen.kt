@@ -68,6 +68,10 @@ fun TypingScreen() = FlorisScreen {
             text = stringRes(R.string.settings__typing__suggestions_ready),
         )
 
+        PreferenceGroup(title = stringRes(R.string.typing_models_title)) {
+            ModelPreferences(prefs)
+        }
+
         PreferenceGroup(title = stringRes(R.string.pref__suggestion__title)) {
             SwitchPreference(
                 prefs.suggestion.enabled,
