@@ -33,6 +33,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.lib.lowercase
 
 class TextKey(override val data: AbstractKeyData) : Key(data) {
+    internal var layoutWidth: Float? = null
     var computedData: KeyData = TextKeyData.UNSPECIFIED
         private set
     val computedPopups: MutablePopupSet<KeyData> = MutablePopupSet()
@@ -43,17 +44,20 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
     // This should exclusively be set and used by the TextKeyboardLayout
     var computedDataOnDown: KeyData = TextKeyData.UNSPECIFIED
 
-    fun compute(evaluator: ComputingEvaluator) {
+    fun compute(evaluator: ComputingEvaluator, chatEmoji: Boolean = false) {
         val keyboard = evaluator.keyboard as? TextKeyboard ?: return
         val keyboardMode = keyboard.mode
-        val computed = data.compute(evaluator)?.let { keyData ->
+        val resolved = data.compute(evaluator)
+        val fluentEmoji = layoutWidth != null && (resolved?.code == KeyCode.IME_UI_MODE_MEDIA ||
+            (chatEmoji && resolved?.code == KeyCode.ENTER))
+        val computed = if (fluentEmoji) TextKeyData.IME_UI_MODE_MEDIA else resolved?.let { keyData ->
             dev.patrickgold.florisboard.ime.keyboard.NumericPasswordScramblePolicy.remap(
                 data = keyData,
                 mapping = evaluator.numericPasswordDigitMapping,
             )
         }
 
-        if (computed == null || !evaluator.evaluateVisible(computed)) {
+        if (computed == null || (!fluentEmoji && !evaluator.evaluateVisible(computed))) {
             computedData = TextKeyData.UNSPECIFIED
             computedPopups.clear()
             isEnabled = false
@@ -154,7 +158,7 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
                     else -> 0.0f
                 }
             }
-            flayWidthFactor = when (keyboardMode) {
+            flayWidthFactor = layoutWidth ?: when (keyboardMode) {
                 KeyboardMode.NUMERIC,
                 KeyboardMode.PHONE,
                 KeyboardMode.PHONE2 -> 2.68f

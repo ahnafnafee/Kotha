@@ -519,6 +519,15 @@ class SwiftKeyCandidateRankerTest : FunSpec({
         SwiftKeyCandidateRanker.selectSpacebarCandidate("love", candidates) shouldBe null
     }
 
+    test("a leading personal continuation occupies the middle only after a word boundary") {
+        val learned = WordSuggestionCandidate("zorvella", confidence = 0.99, isPersonalContinuation = true)
+        val fallback = listOf(learned, candidate("the", 0.4), candidate("a", 0.3))
+        val afterSpace = SwiftKeyCandidateRanker.rank(decoderContext(""), emptyList(), fallback)
+        afterSpace[1] shouldBe learned
+        SwiftKeyCandidateRanker.rank(decoderContext("", maxCandidateCount = 1), emptyList(), fallback) shouldBe listOf(learned)
+        SwiftKeyCandidateRanker.rank(decoderContext("zor"), emptyList(), fallback).first().text shouldBe "zor"
+    }
+
     test("quick prediction insert uses the middle next-word prediction") {
         val candidates = listOf(
             candidate("I'm"),

@@ -167,6 +167,20 @@ fun MediaScreen() = FlorisScreen {
         }
 
         PreferenceGroup(title = stringRes(R.string.prefs__media__emoji_defaults__title)) {
+            SwitchPreference(
+                prefs.emoji.dedicatedKey,
+                title = stringRes(R.string.pref__emoji__dedicated_key),
+            )
+            SwitchPreference(
+                prefs.emoji.replaceChatEnter,
+                title = stringRes(R.string.pref__emoji__replace_chat_enter),
+                summary = stringRes(R.string.pref__emoji__replace_chat_enter_summary),
+            )
+            SwitchPreference(
+                prefs.keyboard.enterEmojiShortcut,
+                title = stringRes(R.string.pref__keyboard__enter_emoji_shortcut),
+                summary = stringRes(R.string.pref__keyboard__enter_emoji_shortcut_summary),
+            )
             ListPreference(
                 prefs.emoji.preferredSkinTone,
                 title = stringRes(R.string.prefs__media__emoji_preferred_skin_tone),

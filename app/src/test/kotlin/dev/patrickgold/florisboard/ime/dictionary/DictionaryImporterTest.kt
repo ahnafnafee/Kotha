@@ -24,6 +24,9 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -194,6 +197,80 @@ class DictionaryImporterTest : FunSpec({
 
         result shouldHaveSize 1
         result[0].word shouldBe "kek"
+    }
+
+    test("imports a standalone SwiftKey OneDrive vocabulary with a BOM and heading") {
+        val vocabulary = "\uFEFF# Your SwiftKey vocabulary\r\n# \r\n# Exported words\r\n" +
+            "東京\r\n#keyboard\r\nhello world\r\n"
+        val bytes = vocabulary.toByteArray(Charsets.UTF_8)
+
+        importer.detectFormat(bytes) shouldBe DictionaryImportFormat.SWIFTKEY_VOCABULARY
+        val result = importer.import(ByteArrayInputStream(bytes))
+
+        result.map { it.word } shouldBe listOf("東京", "#keyboard", "hello world")
+        result.first() shouldBe PersonalDictionaryEntry("東京", 128, null, null)
+    }
+
+    test("imports the vocabulary from a SwiftKey OneDrive zip with both backup files") {
+        val zipBytes = makeZip(
+            "SwiftKey Keyboard/Dictionary/dynamic.lm" to byteArrayOf(0x66, 0x6c, 0x75, 0x65),
+            "SwiftKey Keyboard/Dictionary/vocabulary.txt" to
+                "# Your SwiftKey vocabulary\n# Exported words\nalpha\nβeta".toByteArray(Charsets.UTF_8),
+        )
+
+        importer.import(ByteArrayInputStream(zipBytes)).map { it.word } shouldBe listOf("alpha", "βeta")
+    }
+
+    test("imports a stored OneDrive ZIP entry with a data descriptor") {
+        val vocabulary = "# Your SwiftKey vocabulary\n# Exported words\nalpha\nβeta"
+        val zipBytes = makeStoredZipWithDescriptor(
+            "SwiftKey Keyboard/Dictionary/vocabulary.txt",
+            vocabulary.toByteArray(Charsets.UTF_8),
+        )
+
+        importer.import(ByteArrayInputStream(zipBytes)).map { it.word } shouldBe listOf("alpha", "βeta")
+    }
+
+    test("does not treat an unrelated vocabulary file as a SwiftKey export") {
+        val zipBytes = makeZip(
+            "Dictionary/vocabulary.txt" to "alpha\nbeta".toByteArray(Charsets.UTF_8),
+        )
+
+        shouldThrow<DictionaryImportException> {
+            importer.import(ByteArrayInputStream(zipBytes))
+        }
+    }
+
+    test("decodes v7 prediction order and rejects malformed trees") {
+        // Synthetic single-branch model with three IDs and relative weights 700, 500, 250.
+        val data = java.util.Base64.getDecoder().decode(
+            "Zmx1ZY4AAAAAAAAAZmx1ZXZvY2FGAAAAAgAAAAgHdm9jYQsAAABuwj50Ldt1bn1xeAQAAAAAAwMFAQAAAAUAAABlbl9VUwQAAAAAAAAAAAAAAAAAAAAAAAAAdm9jYWRtYXAsAAAAAAAAAGRtYXADAAAAAQC8AgAAAgD0AQAAAwD6AAAAAAAAAAAAAAAAAGRtYXBmbHVl",
+        )
+        val dictionary = setOf("one", "two", "three")
+        val patterns = SwiftKeyModel.decode(data, dictionary)
+        patterns shouldBe listOf(
+            SwiftKeyModel.Pattern(listOf("one", "two"), 500),
+            SwiftKeyModel.Pattern(listOf("one", "two", "three"), 250),
+        )
+        SwiftKeyModel.decode(data, setOf("one", "two")) shouldBe patterns.take(1)
+        shouldThrow<DictionaryImportException> { SwiftKeyModel.decode(data.copyOf(80), dictionary) }
+        data[data.size - 10] = 1
+        shouldThrow<DictionaryImportException> { SwiftKeyModel.decode(data, dictionary) }
+    }
+
+    test("prediction import respects existing data, rejections and capacity on retry") {
+        val table = mutableMapOf<String, MutableMap<String, Int>>("one" to mutableMapOf("old" to 4))
+        val times = mutableMapOf<String, MutableMap<String, Long>>()
+        val rejected = mapOf("one" to mapOf("skip" to 1))
+        val patterns = listOf("skip", "old", "new", "extra").map {
+            SwiftKeyModel.Pattern(listOf("one", it), 100)
+        }
+        fun seed() = SwiftKeyModel.seed(patterns, table, times, rejected, 1, 2) { it.first() }
+
+        seed() shouldBe 1
+        seed() shouldBe 0
+        table.getValue("one") shouldBe mapOf("old" to 4, "new" to 7)
+        times.getValue("one").keys shouldBe setOf("new")
     }
 
     test("zip with no dictionary file raises a clear exception") {
@@ -487,4 +564,36 @@ private fun makeZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         }
     }
     return out.toByteArray()
+}
+
+private fun makeStoredZipWithDescriptor(name: String, content: ByteArray): ByteArray {
+    val expectedCrc = CRC32().apply { update(content) }.value
+    val storedZip = ByteArrayOutputStream().also { output ->
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry(name).apply {
+                method = ZipEntry.STORED
+                size = content.size.toLong()
+                compressedSize = size
+                crc = expectedCrc
+            })
+            zip.write(content)
+            zip.closeEntry()
+        }
+    }.toByteArray()
+
+    // Mirror OneDrive's single-disk ZIP layout by moving sizes and CRC from
+    // the local header to a descriptor. The central entry keeps those values.
+    val original = ByteBuffer.wrap(storedZip).order(ByteOrder.LITTLE_ENDIAN)
+    val centralDirectoryOffset = storedZip.size - 22 + 16
+    val central = original.getInt(centralDirectoryOffset)
+    val descriptor = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x08074b50).putInt(expectedCrc.toInt()).putInt(content.size).putInt(content.size).array()
+    val bytes = storedZip.copyOfRange(0, central) + descriptor + storedZip.copyOfRange(central, storedZip.size)
+    val archive = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+    archive.putShort(6, (archive.getShort(6).toInt() or 8).toShort())
+    archive.putInt(14, 0).putInt(18, 0).putInt(22, 0)
+    val newCentral = central + descriptor.size
+    archive.putShort(newCentral + 8, (archive.getShort(newCentral + 8).toInt() or 8).toShort())
+    archive.putInt(centralDirectoryOffset + descriptor.size, newCentral)
+    return bytes
 }

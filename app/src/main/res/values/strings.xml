@@ -1132,7 +1132,7 @@
 
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">User dictionaries</string>
     <string name="settings__dictionary__local_import_title" comment="Dictionary settings intro card title">Bring words in before you type</string>
-    <string name="settings__dictionary__local_import_summary" comment="Dictionary settings intro card summary">Import SwiftKey JSON, Gboard XML or ZIP, FlorisBoard CSV, .flbackup, .fldic, or an encrypted SwiftFloris export.</string>
+    <string name="settings__dictionary__local_import_summary" comment="Dictionary settings intro card summary">Import a SwiftKey OneDrive ZIP or vocabulary file, SwiftKey JSON, Gboard XML or ZIP, FlorisBoard CSV, .flbackup, .fldic, or an encrypted SwiftFloris export.</string>
     <string name="settings__typing__dictionary_summary" comment="Typing screen shortcut summary">Manage personal words used by suggestions, corrections, and spell checking</string>
     <string name="settings__typing_stats__title" comment="Title of the Typing stats screen">Typing stats</string>
     <string name="settings__typing_stats__summary" comment="Summary of the Typing stats entry on the Typing screen">See how much SwiftFloris has learned from your typing</string>
@@ -1413,6 +1413,8 @@
     <string name="settings__udm__word_summary_freq_shortcut" comment="Summary label for a word entry. The first placeholder inserts the frequency for the word it summarizes, the second placeholder the shortcut defined.">Frequency: {freq} | Shortcut: {shortcut}</string>
     <string name="settings__udm__all_languages" comment="Label of the For all languages entry in the language list">For all languages</string>
     <string name="settings__udm__open_system_manager_ui" comment="Label of the Open system manager UI menu option">Open system manager UI</string>
+    <string name="settings__udm__import_predictions">Import SwiftKey predictions (US English ZIP)</string>
+    <string name="settings__udm__predictions_added">Added {count} US English prediction patterns.</string>
     <string name="settings__udm__dictionary_import_success" comment="Message for dictionary import success">User dictionary imported.</string>
     <string name="settings__udm__dictionary_export_success" comment="Message for dictionary export success">User dictionary exported.</string>
     <string name="settings__udm__dictionary_import_failure" comment="Message for dictionary import failure">Could not import user dictionary. No dictionary changes were saved. Details: {error_message}</string>
@@ -1450,6 +1452,7 @@
     <string name="settings__udm__import_summary__excluded" comment="Summary line of preview-excluded entries. Placeholder is the integer count.">Excluded {count} previewed entries</string>
     <string name="settings__udm__import_summary__no_changes" comment="Summary line shown when the import made no changes (e.g. empty input or only blank words).">No changes were made to your dictionary.</string>
     <string name="settings__udm__import_summary__format__json" comment="Source-format label for SwiftKey JSON imports">SwiftKey JSON export</string>
+    <string name="settings__udm__import_summary__format__swiftkey_vocabulary" comment="Source-format label for the SwiftKey OneDrive word list">SwiftKey OneDrive vocabulary</string>
     <string name="settings__udm__import_summary__format__xml" comment="Source-format label for Gboard XML imports">Gboard XML export</string>
     <string name="settings__udm__import_summary__format__csv" comment="Source-format label for CSV imports">CSV dictionary file</string>
     <string name="settings__udm__import_summary__format__zip" comment="Source-format label for zip-archive imports">ZIP dictionary archive</string>
@@ -1677,7 +1680,7 @@
 
     <string name="setup__import_hint__title" comment="Title of first-run dictionary import hint">Import your dictionary</string>
     <string name="setup__import_hint__description_p1" comment="Explains the first-run personal dictionary import option">If you exported words from SwiftKey, Gboard, FlorisBoard, or SwiftFloris, you can import them before typing.</string>
-    <string name="setup__import_hint__description_p2" comment="Lists supported dictionary export formats for the first-run import hint">Supported files include SwiftKey JSON, Gboard XML or ZIP, FlorisBoard CSV, .flbackup, and .fldic exports.</string>
+    <string name="setup__import_hint__description_p2" comment="Lists supported dictionary export formats for the first-run import hint">Supported files include SwiftKey OneDrive ZIP or vocabulary files, SwiftKey JSON, Gboard XML or ZIP, FlorisBoard CSV, .flbackup, and .fldic exports.</string>
     <string name="setup__import_hint__choose_file_btn" comment="Button label to open the dictionary import file picker during setup">Choose export file</string>
     <string name="setup__import_hint__skip_btn" comment="Button label to skip first-run dictionary import">Skip import</string>
 
@@ -2898,4 +2901,12 @@
     <string name="settings__snippet__empty_message" comment="Empty state message">Import an Espanso YAML file to start expanding triggers into text as you type.</string>
     <string name="settings__snippet__trigger_arrow" comment="Arrow separator between trigger and replacement">→</string>
 
+    <string name="pref__keyboard__fluent_layout">Fluent QWERTY bottom row and symbol keypad</string>
+    <string name="quick_action__ime_ui_mode_stickers">GIFs and stickers</string>
+    <string name="quick_action__ime_ui_mode_stickers__tooltip">Open local GIFs and stickers</string>
+    <string name="pref__keyboard__enter_emoji_shortcut">Long-press Enter for emoji</string>
+    <string name="pref__keyboard__enter_emoji_shortcut_summary">Show an emoji hint above the Enter or Search icon on the Fluent layout.</string>
+    <string name="pref__emoji__dedicated_key">Dedicated emoji key on Fluent QWERTY</string>
+    <string name="pref__emoji__replace_chat_enter">Emoji access on Enter key</string>
+    <string name="pref__emoji__replace_chat_enter_summary">Replace Enter with emoji in chat fields on the Fluent layout. Search and Send stay available.</string>
 </resources>

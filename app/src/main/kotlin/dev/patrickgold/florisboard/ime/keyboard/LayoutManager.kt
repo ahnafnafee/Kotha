@@ -371,6 +371,30 @@ class LayoutManager(context: Context) {
             }
         }
 
+        val fluent = prefs.keyboard.fluentLayout.get() &&
+            subtype.layoutMap.characters == extCoreLayout("qwerty") &&
+            subtype.layoutMap.symbols == extCoreLayout("western")
+        if (fluent && keyboardMode == KeyboardMode.CHARACTERS &&
+            BottomRowPreset.fromJsonOverride(prefs.keyboard.bottomRowPresetJson.get()) == null &&
+            computedArrangement.isNotEmpty()
+        ) {
+            // Preserve variation selectors, localized punctuation popups and the editor action.
+            val bottom = computedArrangement.last()
+            if (bottom.size == 7) {
+                val indices = if (prefs.emoji.dedicatedKey.get()) listOf(0, 1, 2, 4, 5, 6) else listOf(0, 2, 4, 5, 6)
+                computedArrangement[computedArrangement.lastIndex] = indices.map { i ->
+                    bottom[i].apply { layoutWidth = 1.25f }
+                }.toTypedArray()
+            }
+        }
+        val fluentSymbols = fluent && (keyboardMode == KeyboardMode.SYMBOLS ||
+            (keyboardMode == KeyboardMode.SYMBOLS2 && subtype.layoutMap.symbols2 == extCoreLayout("western"))) &&
+            computedArrangement.isNotEmpty()
+        if (fluentSymbols) {
+            val enter = computedArrangement.last().last().data
+            computedArrangement.clear()
+            computedArrangement.addAll(fluentSymbolRows(enter, keyboardMode == KeyboardMode.SYMBOLS2))
+        }
         val array = Array(computedArrangement.size) { computedArrangement[it] }
         val layoutStyle = if (
             keyboardMode == KeyboardMode.CHARACTERS &&
@@ -391,6 +415,7 @@ class LayoutManager(context: Context) {
                 flogWarning(LogTopic.LAYOUT_MANAGER) { it.toString() }
             }.getOrNull()?.mapping,
             layoutStyle = layoutStyle,
+            useOwnRowCount = fluentSymbols,
         )
     }
 
@@ -476,4 +501,32 @@ class LayoutManager(context: Context) {
     companion object {
         private const val HONEYCOMB_LAYOUT_ID = "honeycomb"
     }
+}
+
+// The four numeric columns align vertically. Space takes the remaining width in the bottom row.
+internal fun fluentSymbolRows(enter: AbstractKeyData, more: Boolean): List<Array<TextKey>> {
+    fun key(data: AbstractKeyData, width: Float) = TextKey(data).apply { layoutWidth = width }
+    fun symbols(chars: String, width: Float) = chars.map {
+        key(TextKeyData(code = it.code, label = it.toString()), width)
+    }
+    if (more) {
+        val edge = 1.3f
+        val unit = (10f - 2f * edge) / 7f
+        return listOf(
+            symbols("£", edge) + symbols("€¥¢©®™~", unit) + symbols("¿", edge),
+            listOf(key(TextKeyData.TAB, edge)) + symbols("[]{}<>^", unit) + symbols("¡", edge),
+            listOf(key(TextKeyData.VIEW_SYMBOLS, edge)) + symbols("\u0060;÷\\|¦¬", unit) +
+                key(TextKeyData.DELETE, edge),
+            listOf(key(TextKeyData.VIEW_CHARACTERS, edge), key(TextKeyData.SPACE, 3f * unit)) +
+                symbols("×§¶°", unit) + key(enter, edge),
+        ).map { it.toTypedArray() }
+    }
+    return listOf(
+        symbols("#", 1.3f) + symbols("$&_-", .875f) + symbols("123?", 1.3f),
+        symbols("@", 1.3f) + symbols("()=+", .875f) + symbols("456!", 1.3f),
+        listOf(key(TextKeyData.VIEW_SYMBOLS2, 1.3f)) + symbols("':%/", .875f) +
+            symbols("789", 1.3f) + key(TextKeyData.DELETE, 1.3f),
+        listOf(key(TextKeyData.VIEW_CHARACTERS, 1.3f)) + symbols("\"", .875f) +
+            key(TextKeyData.SPACE, 1.75f) + symbols("*", .875f) + symbols(",0.", 1.3f) + key(enter, 1.3f),
+    ).map { it.toTypedArray() }
 }

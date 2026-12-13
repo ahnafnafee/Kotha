@@ -187,6 +187,16 @@ internal object SwiftKeyCandidateRanker {
                     }
                 }
             }
+            // The center is also the quick-insert target. Only promote an independently
+            // top-ranked learned continuation, never a correction or the user's literal.
+            if (currentWord.isEmpty() && size >= 3 &&
+                (first() as? WordSuggestionCandidate)?.isPersonalContinuation == true &&
+                this[1] is WordSuggestionCandidate
+            ) {
+                val best = this[0]
+                this[0] = this[1]
+                this[1] = best
+            }
         }.take(context.maxCandidateCount)
     }
 

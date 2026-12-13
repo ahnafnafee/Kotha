@@ -91,10 +91,13 @@ object FlorisImeSizing {
         return remember(evaluator, lastCharactersEvaluator) {
             derivedStateOf {
                 when (evaluator.value.keyboard.mode) {
-                    KeyboardMode.CHARACTERS,
-                    KeyboardMode.NUMERIC_ADVANCED,
                     KeyboardMode.SYMBOLS,
-                    KeyboardMode.SYMBOLS2 -> lastCharactersEvaluator.value.keyboard as TextKeyboard
+                    KeyboardMode.SYMBOLS2 -> (evaluator.value.keyboard as TextKeyboard).let { current ->
+                        if (current.useOwnRowCount) current
+                        else lastCharactersEvaluator.value.keyboard as TextKeyboard
+                    }
+                    KeyboardMode.CHARACTERS,
+                    KeyboardMode.NUMERIC_ADVANCED -> lastCharactersEvaluator.value.keyboard as TextKeyboard
                     else -> evaluator.value.keyboard as TextKeyboard
                 }.rowCount.let(TextKeyboardLayoutPolicy::effectiveRowCount)
             }

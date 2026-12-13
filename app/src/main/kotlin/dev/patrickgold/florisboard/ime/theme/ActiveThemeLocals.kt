@@ -28,3 +28,9 @@ import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 val LocalActiveThemeName = compositionLocalOf<ExtensionComponentName> {
     extCoreTheme("base")
 }
+
+@androidx.compose.runtime.Composable
+internal fun isFluentTheme(): Boolean {
+    val name = LocalActiveThemeName.current
+    return name.extensionId == "org.florisboard.themes.my" && name.componentId.startsWith("fluent_dynamic_")
+}

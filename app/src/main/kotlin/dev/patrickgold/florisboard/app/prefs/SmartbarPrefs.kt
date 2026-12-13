@@ -77,7 +77,7 @@ open class SmartbarPrefs : PreferenceModel() {
     )
     val layout = enum(
         key = "smartbar__layout",
-        default = SmartbarLayout.SUGGESTIONS_ACTIONS_SHARED,
+        default = SmartbarLayout.SUGGESTIONS_ACTIONS_EXTENDED,
     )
     val actionArrangement = custom(
         key = "smartbar__action_arrangement",
@@ -107,7 +107,7 @@ open class SmartbarPrefs : PreferenceModel() {
     )
     val extendedActionsExpanded = boolean(
         key = "smartbar__extended_actions_expanded",
-        default = false,
+        default = true,
     )
     val extendedActionsPlacement = enum(
         key = "smartbar__extended_actions_placement",

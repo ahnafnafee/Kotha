@@ -89,7 +89,9 @@ fun MediaInputLayout(
     // Coming back from typing a sticker search lands on the sticker tab.
     var activeMode by remember {
         mutableStateOf(
-            if (keyboardManager.textEntry.pendingOutcomeKey() == InKeyboardTextEntry.StickerSearch) {
+            if (keyboardManager.textEntry.pendingOutcomeKey() == InKeyboardTextEntry.StickerSearch ||
+                (keyboardManager.textEntry.pendingOutcomeKey() == null && keyboardManager.openStickerPanel)
+            ) {
                 MediaPanelMode.STICKERS
             } else {
                 MediaPanelMode.EMOJI

@@ -55,7 +55,6 @@ import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.PerAppAccentDiscoveryHintState
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
-import dev.patrickgold.florisboard.ime.theme.extCoreTheme
 import dev.patrickgold.florisboard.ime.voice.VoiceCommandCustomCommands
 import dev.patrickgold.florisboard.ime.voice.VoiceModelPreference
 import dev.patrickgold.florisboard.ime.voice.VoiceRecognitionEnginePreference
@@ -74,16 +73,16 @@ open class ThemePrefs : PreferenceModel() {
 
     val mode = enum(
         key = "theme__mode",
-        default = ThemeMode.ALWAYS_NIGHT,
+        default = ThemeMode.FOLLOW_SYSTEM,
     )
     val dayThemeId = custom(
         key = "theme__day_theme_id",
-        default = extCoreTheme("swiftkey_pure_light"),
+        default = ExtensionComponentName("org.florisboard.themes.my", "fluent_dynamic_light"),
         serializer = ExtensionComponentName.Serializer,
     )
     val nightThemeId = custom(
         key = "theme__night_theme_id",
-        default = extCoreTheme("swiftkey_pure_dark"),
+        default = ExtensionComponentName("org.florisboard.themes.my", "fluent_dynamic_dark"),
         serializer = ExtensionComponentName.Serializer,
     )
     val accentColor = custom(

@@ -76,6 +76,14 @@ open class KeyboardPrefs : PreferenceModel() {
         default = emptyMap(),
         serializer = ImeWindowConfig.ByTypeSerializer,
     )
+    val enterEmojiShortcut = boolean(
+        key = "keyboard__enter_emoji_shortcut",
+        default = true,
+    )
+    val fluentLayout = boolean(
+        key = "keyboard__fluent_layout",
+        default = true,
+    )
     val numberRow = boolean(
         key = "keyboard__number_row",
         default = true,
@@ -192,7 +200,7 @@ open class KeyboardPrefs : PreferenceModel() {
     )
     val keySpacingHorizontal = int(
         key = "keyboard__key_spacing_horizontal",
-        default = 100,
+        default = 150,
     )
     val popupEnabled = boolean(
         key = "keyboard__popup_enabled",
@@ -204,7 +212,7 @@ open class KeyboardPrefs : PreferenceModel() {
     )
     val longPressDelay = int(
         key = "keyboard__long_press_delay",
-        default = 300,
+        default = 450,
     )
     val spaceBarSwitchesToCharacters = boolean(
         key = "keyboard__space_bar_switches_to_characters",

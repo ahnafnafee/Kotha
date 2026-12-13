@@ -10,6 +10,34 @@
   },
   "themes": [
     {
+      "id": "fluent_dynamic_light",
+      "label": "Fluent Dynamic (Light)",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "fluent_dynamic_dark",
+      "label": "Fluent Dynamic (Dark)",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "fluent_dynamic_violet",
+      "label": "Fluent (Fixed violet)",
+      "authors": [ "SwiftFloris" ],
+      "isNight": true
+    },
+    {
+      "id": "fluent_dynamic_system",
+      "label": "Fluent Dynamic (Bright accent dark)",
+      "authors": [ "SwiftFloris" ],
+      "isNight": true
+    },
+    {
       "id": "floris_day_my",
       "label": "Floris Day (Material You)",
       "authors": [ "lm41" ],

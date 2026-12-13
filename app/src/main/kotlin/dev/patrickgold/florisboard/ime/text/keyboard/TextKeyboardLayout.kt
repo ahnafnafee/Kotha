@@ -31,6 +31,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.res.painterResource
+import dev.patrickgold.florisboard.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardVoice
 import androidx.compose.runtime.Composable
@@ -537,7 +541,14 @@ private fun TextKeyButton(
         val isVoiceCommaKey = evaluator.keyboard.mode == KeyboardMode.CHARACTERS && key.computedData.code == 44
         val isPunctuationClusterKey = evaluator.keyboard.mode == KeyboardMode.CHARACTERS && key.computedData.code == 46
         key.label?.let { label ->
-            var customLabel = label
+            var customLabel = when {
+                key.layoutWidth == null -> label
+                key.computedData.code == KeyCode.TAB -> "⇥"
+                key.computedData.code == KeyCode.VIEW_CHARACTERS -> "abc"
+                key.computedData.code == KeyCode.VIEW_SYMBOLS2 -> "{&="
+                key.computedData.code == KeyCode.SPACE -> return@let
+                else -> label
+            }
             if (key.computedData.code == KeyCode.SPACE) {
                 val prefs by FlorisPreferenceStore
                 val spaceBarMode by prefs.keyboard.spaceBarMode.collectAsState()
@@ -563,7 +574,33 @@ private fun TextKeyButton(
                 },
             )
         }
-        if (isVoiceCommaKey) {
+        if (key.layoutWidth != null && key.computedData.code == KeyCode.SPACE) {
+            if (evaluator.keyboard.mode == KeyboardMode.SYMBOLS || evaluator.keyboard.mode == KeyboardMode.SYMBOLS2) {
+                val ink = rememberSnyggThemeQuery(FlorisImeUi.Key.elementName, attributes, selector).foreground()
+                Canvas(Modifier.matchParentSize()) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val half = minOf(w * 0.14f, h * 0.19f)
+                    val left = w / 2f - half
+                    val right = w / 2f + half
+                    val mark = Path().apply {
+                        moveTo(left, h * 0.52f)
+                        lineTo(left, h * 0.56f)
+                        quadraticTo(left, h * 0.59f, left + half * 0.2f, h * 0.59f)
+                        lineTo(right - half * 0.2f, h * 0.59f)
+                        quadraticTo(right, h * 0.59f, right, h * 0.56f)
+                        lineTo(right, h * 0.52f)
+                    }
+                    drawPath(mark, ink, style = Stroke(width = h * 0.028f, cap = StrokeCap.Round))
+                }
+            } else {
+                SnyggText(
+                    modifier = Modifier.align(BiasAlignment(0f, 0.64f)),
+                    text = "SwiftFloris",
+                )
+            }
+        }
+        if (isVoiceCommaKey && key.layoutWidth == null) {
             SnyggIcon(
                 modifier = Modifier
                     .align(BiasAlignment(0f, -0.55f))
@@ -598,8 +635,19 @@ private fun TextKeyButton(
             )
         }
         key.foregroundImageVector?.let { imageVector ->
+            val prefs by FlorisPreferenceStore
+            val emojiHint = key.hasFluentEnterShortcut(evaluator.state.keyVariation) &&
+                prefs.keyboard.enterEmojiShortcut.collectAsState().value
+            if (emojiHint) {
+                SnyggIcon(
+                    modifier = Modifier.fillMaxSize(0.29f).align(BiasAlignment(0f, -0.76f)),
+                    painter = painterResource(R.drawable.ic_fluent_emoji_hint),
+                    contentDescription = null,
+                )
+            }
             SnyggIcon(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = if (emojiHint) Modifier.fillMaxSize(0.48f).align(BiasAlignment(0f, 0.46f))
+                    else Modifier.align(Alignment.Center),
                 imageVector = imageVector,
                 contentDescription = null,
             )
@@ -1048,6 +1096,17 @@ private class TextKeyboardLayoutController(
                             }
                             // We always return false here to prevent blockade for the up touch event
                             false
+                        }
+                        KeyCode.ENTER -> {
+                            if (key.hasFluentEnterShortcut(keyboardManager.activeState.keyVariation) &&
+                                prefs.keyboard.enterEmojiShortcut.get()
+                            ) {
+                                inputFeedbackController?.keyLongPress(key.computedData)
+                                inputEventDispatcher.sendDownUp(TextKeyData.IME_UI_MODE_MEDIA)
+                                true
+                            } else {
+                                false
+                            }
                         }
                         KeyCode.LANGUAGE_SWITCH -> {
                             inputEventDispatcher.sendDownUp(TextKeyData.SYSTEM_INPUT_METHOD_PICKER)
@@ -1780,3 +1839,6 @@ private class TextKeyboardLayoutController(
         }
     }
 }
+
+private fun TextKey.hasFluentEnterShortcut(variation: KeyVariation): Boolean =
+    computedData.code == KeyCode.ENTER && layoutWidth != null && variation != KeyVariation.PASSWORD

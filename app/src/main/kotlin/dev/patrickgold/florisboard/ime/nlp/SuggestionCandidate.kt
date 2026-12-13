@@ -148,6 +148,7 @@ data class WordSuggestionCandidate(
     override val isEligibleForUserRemoval: Boolean = true,
     override val sourceProvider: SuggestionProvider? = null,
     val nextWordContext: NextWordSuggestionContext? = null,
+    val isPersonalContinuation: Boolean = false,
     override val trailingSpacePolicy: CandidateTrailingSpacePolicy =
         sourceProvider?.candidateTrailingSpacePolicy ?: CandidateTrailingSpacePolicy.AUTO_SPACE_LOCALE,
 ) : SuggestionCandidate {

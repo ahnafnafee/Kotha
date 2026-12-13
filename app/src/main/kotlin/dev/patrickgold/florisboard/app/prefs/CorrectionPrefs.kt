@@ -76,11 +76,11 @@ open class CorrectionPrefs : PreferenceModel() {
 
     val autoCapitalization = boolean(
         key = "correction__auto_capitalization",
-        default = true,
+        default = false,
     )
     val autoCorrect = boolean(
         key = "correction__auto_correct",
-        default = true,
+        default = false,
     )
     val autoCorrectCommitMode = enum(
         key = "correction__auto_correct_commit_mode",

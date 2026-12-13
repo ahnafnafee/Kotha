@@ -134,6 +134,94 @@
       "label": "SwiftKey Pure (M3 Expressive, Dark)",
       "authors": [ "SwiftFloris" ],
       "isNight": true
+    },
+    {
+      "id": "sk_palette_light",
+      "label": "SwiftKey Light",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "sk_palette_dark",
+      "label": "SwiftKey Dark",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "sk_palette_fluent_adaptive_light",
+      "label": "SwiftKey Fluent Adaptive Light",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "sk_palette_fluent_adaptive_dark",
+      "label": "SwiftKey Fluent Adaptive Dark",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "sk_palette_adaptive_light",
+      "label": "SwiftKey Adaptive Light",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "sk_palette_adaptive_dark",
+      "label": "SwiftKey Adaptive Dark",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "sk_palette_huawei",
+      "label": "SwiftKey Huawei",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "sk_palette_sony_alt",
+      "label": "SwiftKey Sony Alt",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "sk_palette_high_contrast_classic",
+      "label": "SwiftKey High Contrast Classic",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "sk_palette_high_contrast_minimal",
+      "label": "SwiftKey High Contrast Minimal",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
+    },
+    {
+      "id": "sk_palette_incognito_palette",
+      "label": "SwiftKey Incognito Palette",
+      "authors": [
+        "SwiftFloris"
+      ],
+      "isNight": true
     }
   ]
 }

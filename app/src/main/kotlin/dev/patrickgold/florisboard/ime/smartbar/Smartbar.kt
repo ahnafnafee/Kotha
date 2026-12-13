@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.runtime.Composable
+import dev.patrickgold.florisboard.ime.theme.isFluentTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -268,6 +269,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
 
     @Composable
     fun ExtendedActionsToggle() {
+        val fluent = isFluentTheme()
         SnyggIconButton(
             FlorisImeUi.SmartbarExtendedActionsToggle.elementName,
             onClick = {
@@ -278,7 +280,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                     prefs.smartbar.extendedActionsExpanded.set(!extendedActionsExpanded)
                 }
             },
-            modifier = Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(1f)
+            modifier = Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(if (fluent) 0.67f else 1f)
         ) {
             val transition = updateTransition(extendedActionsExpanded, label = "smartbarSecondaryRowToggleBtn")
             val alpha by transition.animateFloat(label = "alpha") { if (it) 1f else 0f }
@@ -289,7 +291,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .alpha(alpha)
                     .rotate(rotation),
-                imageVector = Icons.Default.UnfoldLess,
+                imageVector = if (fluent) Icons.Default.KeyboardArrowUp else Icons.Default.UnfoldLess,
             )
             // Not expanded icon
             SnyggIcon(
@@ -297,7 +299,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .alpha(1f - alpha)
                     .rotate(rotation - 180f),
-                imageVector = Icons.Default.UnfoldMore,
+                imageVector = if (fluent) Icons.Default.KeyboardArrowUp else Icons.Default.UnfoldMore,
             )
         }
     }
@@ -375,6 +377,9 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                     ExtendedActionsToggle()
                     CenterContent()
                     StickyAction()
+                    if (isFluentTheme() && prefs.smartbar.actionArrangement.collectAsState().value.stickyAction == null) {
+                        Box(Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(0.67f))
+                    }
                 } else {
                     StickyAction()
                     CenterContent()

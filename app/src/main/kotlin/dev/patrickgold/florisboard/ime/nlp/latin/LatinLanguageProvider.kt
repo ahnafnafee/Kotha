@@ -419,6 +419,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 isEligibleForUserRemoval = nextWordContext != null,
                 sourceProvider = this@LatinLanguageProvider,
                 nextWordContext = nextWordContext,
+                isPersonalContinuation = word in trigramHits || word in bigramHits,
             )
         }
     }

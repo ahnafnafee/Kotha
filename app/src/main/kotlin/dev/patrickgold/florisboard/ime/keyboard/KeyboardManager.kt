@@ -45,6 +45,8 @@ import dev.patrickgold.florisboard.ime.editor.EditorCompatibilityPolicy
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.editor.ImeOptions
+import dev.patrickgold.florisboard.ime.smartbar.quickaction.SmartbarActionProfiles
+import dev.patrickgold.florisboard.ime.smartbar.quickaction.SmartbarActionProfile
 import dev.patrickgold.florisboard.ime.editor.InputAttributes
 import dev.patrickgold.florisboard.ime.editor.OperationUnit
 import dev.patrickgold.florisboard.ime.hardware.HardwareKeyboardInputPolicy
@@ -135,6 +137,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     /** Typing into a field the keyboard draws itself (#24). */
     val textEntry = InKeyboardTextEntry()
+    internal var openStickerPanel = false
+        private set
     private var textEntryReturnKeyboardMode: KeyboardMode? = null
     var smartbarVisibleDynamicActionsCount by mutableIntStateOf(0)
     @Volatile
@@ -200,6 +204,15 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             prefs.keyboard.hintedSymbolsEnabled.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators()
             }
+            prefs.emoji.dedicatedKey.asFlow().collectLatestIn(scope) {
+                updateActiveEvaluators { keyboardCache.clear(KeyboardMode.CHARACTERS) }
+            }
+            prefs.emoji.replaceChatEnter.asFlow().collectLatestIn(scope) {
+                updateActiveEvaluators()
+            }
+            prefs.keyboard.fluentLayout.asFlow().collectLatestIn(scope) {
+                updateActiveEvaluators { keyboardCache.clear() }
+            }
             prefs.keyboard.bottomRowPresetJson.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators {
                     keyboardCache.clear(KeyboardMode.CHARACTERS)
@@ -236,6 +249,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 .map { it.isIncognitoMode }
                 .distinctUntilChanged()
                 .collectIn(scope) {
+                    resetLearnChain()
+                    nlpManager.clearForgetLearnedWordOffer()
                     nlpManager.clearGlideAlternatives()
                 }
             subtypeManager.subtypesFlow.collectLatestIn(scope) {
@@ -310,8 +325,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 state = state,
                 subtype = subtype,
             )
+            val chatEmoji = prefs.emoji.replaceChatEnter.get() && mode == KeyboardMode.CHARACTERS &&
+                state.keyVariation != KeyVariation.PASSWORD && textEntry.session.value == null &&
+                (editorInfo.imeOptions.action == ImeOptions.Action.NONE ||
+                    editorInfo.imeOptions.action == ImeOptions.Action.UNSPECIFIED) &&
+                SmartbarActionProfiles.detect(editorInfo) == SmartbarActionProfile.CHAT
             for (key in computedKeyboard.keys()) {
-                key.compute(computingEvaluator)
+                key.compute(computingEvaluator, chatEmoji)
                 key.computeLabelsAndDrawables(computingEvaluator)
             }
             activeEvaluator.value = computingEvaluator
@@ -717,6 +737,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * meanwhile, the hide already saved the pending words, so they're saved again now.
      */
     private fun learnLookedUpWord(rawWord: String, known: Boolean, locale: FlorisLocale) {
+        if (!mayLearn(rawWord)) return
         val content = editorInstance.activeContent
         val cursorAfterWord = LearnedWordForgetOffer.endsWithWord(content.textBeforeSelection, rawWord)
         if (learnWordNow(rawWord, requireRepeat = !known, locale = locale, offerForget = cursorAfterWord)) {
@@ -745,6 +766,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             // A reset from an editor change that lands meanwhile wins, so the next word isn't
             // paired with this one across the change.
             learnChain.advance(snapshot, rawWord, tag)
+        } else {
+            resetLearnChain()
         }
     }
 
@@ -758,11 +781,15 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         return true
     }
 
-    private fun mayLearn(rawWord: String): Boolean = SuggestionPrivacyPolicy.shouldLearnCommittedWord(
-        rawWord = rawWord,
-        isIncognitoMode = activeState.isIncognitoMode,
-        keyVariation = activeState.keyVariation,
-    )
+    private fun mayLearn(rawWord: String): Boolean {
+        val allowed = prefs.dictionary.enableFlorisUserDictionary.get() && SuggestionPrivacyPolicy.shouldLearnCommittedWord(
+            rawWord = rawWord,
+            isIncognitoMode = activeState.isIncognitoMode,
+            keyVariation = activeState.keyVariation,
+        )
+        if (!allowed) resetLearnChain()
+        return allowed
+    }
 
     /**
      * Learns [rawWord] in [locale], past the privacy gate. A new word the space learned on its
@@ -1203,6 +1230,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private suspend fun handleToggleIncognitoMode() {
         prefs.suggestion.forceIncognitoModeFromDynamic.set(!prefs.suggestion.forceIncognitoModeFromDynamic.get())
         val newState = !activeState.isIncognitoMode
+        resetLearnChain()
         activeState.isIncognitoMode = newState
         resetUiModeAndHistory()
         incognitoModeChangedListener?.let { listener ->
@@ -1397,7 +1425,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.IME_PREV_SUBTYPE -> subtypeManager.switchToPrevSubtype()
             KeyCode.IME_NEXT_SUBTYPE -> subtypeManager.switchToNextSubtype()
             KeyCode.IME_UI_MODE_TEXT -> transitionToImeUiMode(ImeUiMode.TEXT)
-            KeyCode.IME_UI_MODE_MEDIA -> transitionToImeUiMode(ImeUiMode.MEDIA)
+            KeyCode.IME_UI_MODE_MEDIA, KeyCode.IME_UI_MODE_STICKERS -> {
+                openStickerPanel = data.code == KeyCode.IME_UI_MODE_STICKERS
+                transitionToImeUiMode(ImeUiMode.MEDIA)
+            }
             KeyCode.IME_UI_MODE_CLIPBOARD -> transitionToImeUiMode(ImeUiMode.CLIPBOARD)
             KeyCode.VOICE_INPUT -> FlorisImeService.switchToVoiceInputMethod()
             KeyCode.KANA_SWITCHER -> handleKanaSwitch()

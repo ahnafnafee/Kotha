@@ -192,7 +192,7 @@ fun EmojiPaletteView(
         return source.mapValues { (_, emojiSetList) ->
             emojiSetList.mapNotNull { emojiSet ->
                 emojiSet.emojis.filter { emoji ->
-                    // ROADMAP §6 N17.1 — defensive guard against empty
+                    // ROADMAP Â§6 N17.1 â€” defensive guard against empty
                     // emoji.value. `Paint.hasGlyph("")` throws
                     // IllegalArgumentException ("hasGlyph called with empty
                     // string"); EmojiCompat.getEmojiMatch on an empty
@@ -267,7 +267,7 @@ fun EmojiPaletteView(
     }
     val scope = rememberCoroutineScope()
 
-    // ROADMAP §7 Next-9.4a — pinned-emoji-groups palette row state. Tracks
+    // ROADMAP Â§7 Next-9.4a â€” pinned-emoji-groups palette row state. Tracks
     // version counters so the chip strip and in-keyboard pin sheet rebuild
     // when learn/forget calls mutate the underlying EmojiPinGroupStore.
     val emojiPinGroupStore = remember(context) { EmojiPinGroupStore.get(context) }
@@ -550,14 +550,19 @@ fun EmojiPaletteView(
                 pagerState.animateScrollToPage(0)
             }
 
-            EmojiCategoriesTabRow(
-                activeCategory = activeCategory,
-                onCategoryChange = { category ->
-                    activeCategory = category
-                    scope.launch { pagerState.animateScrollToPage(categoryToPageNumber(activeCategory)) }
-                },
-            )
-            HorizontalPager(pagerState, beyondViewportPageCount = 1) { page ->
+            val fluent = dev.patrickgold.florisboard.ime.theme.isFluentTheme()
+            @Composable
+            fun Categories() {
+                EmojiCategoriesTabRow(
+                    activeCategory = activeCategory,
+                    onCategoryChange = { category ->
+                        activeCategory = category
+                        scope.launch { pagerState.animateScrollToPage(categoryToPageNumber(activeCategory)) }
+                    },
+                )
+            }
+            if (!fluent) Categories()
+            HorizontalPager(pagerState, modifier = Modifier.weight(1f), beyondViewportPageCount = 1) { page ->
                 // Every page needs its own lazyGridState in order to scroll correctly
                 val lazyGridState = rememberLazyGridState()
 
@@ -576,7 +581,7 @@ fun EmojiPaletteView(
                     // emoji changes for the user when in recently used category.
                     remember(recentlyUsedVersion) {
                         val data = prefs.emoji.historyData.get()
-                        // ROADMAP §6 N17.1 — drop history entries with an
+                        // ROADMAP Â§6 N17.1 â€” drop history entries with an
                         // empty `value`. They can leak in through Emoji
                         // .ValueOnlySerializer when a corrupt persisted
                         // history JSON round-trips a `""` entry. The
@@ -630,7 +635,7 @@ fun EmojiPaletteView(
                     }
                     else -> key(emojiMapping) {
                         Column(modifier = Modifier.fillMaxSize()) {
-                            // ROADMAP §7 Next-9.4a — pinned-emoji-groups chip row
+                            // ROADMAP Â§7 Next-9.4a â€” pinned-emoji-groups chip row
                             // (only on the RECENTLY_USED tab; other tabs would clutter).
                             if (category == EmojiCategory.RECENTLY_USED && pinnedGroupChips.isNotEmpty()) {
                                 PinnedGroupsPaletteRow(
@@ -695,6 +700,7 @@ fun EmojiPaletteView(
                     }
                 }
             }
+            if (fluent) Categories()
         }
         PinToGroupSheet(
             state = pinToGroupSheetState,

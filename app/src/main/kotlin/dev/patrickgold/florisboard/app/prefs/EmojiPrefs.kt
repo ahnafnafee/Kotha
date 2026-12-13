@@ -71,6 +71,14 @@ import dev.patrickgold.jetpref.material.ui.ColorRepresentation
 open class EmojiPrefs : PreferenceModel() {
     override val declaredPreferenceEntries = emptyMap<PreferenceModel.TypedKey, PreferenceData<*>>()
 
+    val dedicatedKey = boolean(
+        key = "emoji__dedicated_key",
+        default = false,
+    )
+    val replaceChatEnter = boolean(
+        key = "emoji__replace_chat_enter",
+        default = false,
+    )
     val preferredSkinTone = enum(
         key = "emoji__preferred_skin_tone",
         default = EmojiSkinTone.DEFAULT,

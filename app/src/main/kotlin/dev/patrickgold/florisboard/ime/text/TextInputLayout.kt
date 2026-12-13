@@ -16,7 +16,10 @@
 
 package dev.patrickgold.florisboard.ime.text
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
+import dev.patrickgold.florisboard.ime.theme.isFluentTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -92,7 +95,8 @@ fun TextInputLayout(
                     val incognitoDisplayMode by prefs.keyboard.incognitoDisplayMode.collectAsState()
                     val showIncognitoIcon = evaluator.state.isIncognitoMode &&
                         incognitoDisplayMode == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD
-                    if (showIncognitoIcon) {
+                    val fluent = isFluentTheme()
+                    if (showIncognitoIcon && !fluent) {
                         SnyggIcon(
                             FlorisImeUi.IncognitoModeIndicator.elementName,
                             modifier = Modifier
@@ -102,6 +106,18 @@ fun TextInputLayout(
                         )
                     }
                     TextKeyboardLayout(evaluator = evaluator)
+                    // Opaque keycaps would hide a background image. The translucent outline
+                    // spans the gaps and keycaps without intercepting touch events.
+                    if (showIncognitoIcon && fluent) {
+                        Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_fluent_private),
+                                contentDescription = null,
+                                alpha = 0.083f,
+                                modifier = Modifier.fillMaxWidth(0.39f).fillMaxHeight(0.60f),
+                            )
+                        }
+                    }
                 }
             }
         }

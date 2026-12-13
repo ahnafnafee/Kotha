@@ -109,11 +109,11 @@ open class GesturesPrefs : PreferenceModel() {
     )
     val spaceBarLongPress = enum(
         key = "gestures__space_bar_long_press",
-        default = SwipeAction.SHOW_INPUT_METHOD_PICKER,
+        default = SwipeAction.NO_ACTION,
     )
     val spaceBarTouchpadMode = boolean(
         key = "gestures__space_bar_touchpad_mode",
-        default = false,
+        default = true,
     )
     val spaceBarTouchpadRatio = int(
         key = "gestures__space_bar_touchpad_ratio",
@@ -133,7 +133,7 @@ open class GesturesPrefs : PreferenceModel() {
     // default fallback shifts.
     val deleteKeySwipeLeft = enum(
         key = "gestures__delete_key_swipe_left",
-        default = SwipeAction.DELETE_WORD,
+        default = SwipeAction.DELETE_CHARACTERS_PRECISELY,
     )
     val deleteKeySwipeSensitivity = int(
         key = "gestures__delete_key_swipe_sensitivity",

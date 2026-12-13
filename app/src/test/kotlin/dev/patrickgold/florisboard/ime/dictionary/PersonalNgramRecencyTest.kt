@@ -31,6 +31,18 @@ class PersonalNgramRecencyTest : FunSpec({
         recentScore shouldBeGreaterThan staleScore
     }
 
+    test("new continuations survive a full import without displacing the most frequent words") {
+        val now = 1_800_000_000_000L
+        val counts = (1..8).associate { "old$it" to it + 2 } + ("new" to 1)
+        val times = counts.keys.associateWith { if (it == "new") now else now - 1000L }
+        val keep = PersonalNgramRecency.keysToKeep(counts, times, 8, now)
+        keep shouldBe counts.keys - "old1"
+        val contexts = counts.mapValues { mapOf("next" to it.value) }
+        val seen = times.mapValues { mapOf("next" to it.value) }
+        PersonalNgramRecency.contextsToKeep(contexts, seen, 8, now) shouldBe keep
+        PersonalNgramRecency.contextsToKeep(contexts, seen, 8, now + 8 * 86_400_000L) shouldBe counts.keys - "new"
+    }
+
     test("normalized score stays bounded") {
         val now = 1_800_000_000_000L
         val maxScore = PersonalNgramRecency.decayedScore(

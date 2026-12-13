@@ -36,6 +36,7 @@ class TextKeyboard(
     val extendedPopupMapping: PopupMapping?,
     val extendedPopupMappingDefault: PopupMapping?,
     val layoutStyle: TextKeyboardLayoutStyle = TextKeyboardLayoutStyle.Standard,
+    val useOwnRowCount: Boolean = false,
 ) : Keyboard() {
     private var honeycombCells: List<HoneycombKeyCell> = emptyList()
 

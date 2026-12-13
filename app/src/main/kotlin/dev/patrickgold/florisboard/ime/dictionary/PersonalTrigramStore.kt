@@ -318,6 +318,26 @@ class PersonalTrigramStore private constructor(private val context: Context) {
         }
     }
 
+    internal suspend fun importPatterns(patterns: List<SwiftKeyModel.Pattern>, locale: FlorisLocale): Int {
+        val tag = locale.languageTag()
+        val added = loadGuard.withLock {
+            val table = ensureLoadedLocked(tag)
+            val recency = lastSeenByLocale.getOrPut(tag) { HashMap() }
+            synchronized(table) {
+                SwiftKeyModel.seed(
+                    patterns, table, recency, rejectionCountsByLocale[tag].orEmpty(),
+                    MAX_CONTEXTS, MAX_NEXT_PER_CONTEXT,
+                ) { words -> if (words.size == 3) contextKey(words[0], words[1]) else null }
+            }.also { count ->
+                if (count > 0) pendingCommitsByLocale.getOrPut(tag) { AtomicInteger(0) }.incrementAndGet()
+            }
+        }
+        if (!flushAndAwait(tag)) {
+            throw DictionaryImportException("Could not save all predictions. Retry the same ZIP to finish.")
+        }
+        return added
+    }
+
     private fun rejectionDiscount(rejectionCount: Int): Double {
         if (rejectionCount <= 0) return 1.0
         return (1.0 / (1.0 + rejectionCount.coerceAtMost(MAX_REJECTION_COUNT) * 4.0))
@@ -563,11 +583,7 @@ class PersonalTrigramStore private constructor(private val context: Context) {
                 pendingCommitsByLocale[localeTag]?.set(0)
                 val now = System.currentTimeMillis()
                 if (table.size > MAX_CONTEXTS) {
-                    val keepKeys = table.entries
-                        .sortedByDescending { e -> PersonalNgramRecency.totalScore(e.value, recencyTable[e.key], now) }
-                        .take(MAX_CONTEXTS)
-                        .map { it.key }
-                        .toSet()
+                    val keepKeys = PersonalNgramRecency.contextsToKeep(table, recencyTable, MAX_CONTEXTS, now)
                     val removeKeys = table.keys.filter { it !in keepKeys }
                     for (k in removeKeys) {
                         table.remove(k)

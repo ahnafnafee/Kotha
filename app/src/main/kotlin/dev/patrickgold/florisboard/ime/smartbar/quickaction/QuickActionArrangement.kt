@@ -36,7 +36,7 @@ val QuickActionJsonConfig = Json(DefaultJsonConfig) {
             subclass(QuickAction.InsertKey::class, QuickAction.InsertKey.serializer())
             subclass(QuickAction.InsertText::class, QuickAction.InsertText.serializer())
             subclass(QuickAction.TranslateSelection::class, QuickAction.TranslateSelection.serializer())
-            // docs/archive/SWIFTKEY_PARITY_ROADMAP_2026-05-17 §D2 — task-creation
+            // docs/archive/SWIFTKEY_PARITY_ROADMAP_2026-05-17 Â§D2 â€” task-creation
             // quick action, the on-device replacement for SwiftKey's
             // Microsoft-To-Do toolbar tile.
             subclass(QuickAction.InsertTask::class, QuickAction.InsertTask.serializer())
@@ -74,16 +74,18 @@ data class QuickActionArrangement(
         val Default = QuickActionArrangement(
             stickyAction = null,
             dynamicActions = listOf(
-                QuickAction.InsertKey(TextKeyData.UNDO),
-                QuickAction.InsertKey(TextKeyData.REDO),
-                QuickAction.InsertKey(TextKeyData.SETTINGS),
-                QuickAction.InsertKey(TextKeyData.TOGGLE_FLOATING_WINDOW),
-                QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE),
+                QuickAction.InsertKey(TextKeyData.TOGGLE_INCOGNITO_MODE),
+                QuickAction.InsertKey(TextKeyData.LANGUAGE_SWITCH),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_MEDIA),
+                QuickAction.InsertKey(TextKeyData.IME_UI_MODE_STICKERS),
+                QuickAction.InsertKey(TextKeyData.SETTINGS),
+                QuickAction.InsertKey(TextKeyData.UNDO),
+                QuickAction.InsertKey(TextKeyData.REDO),
+                QuickAction.InsertKey(TextKeyData.TOGGLE_FLOATING_WINDOW),
+                QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE),
                 QuickAction.InsertKey(TextKeyData.TOGGLE_COMPACT_LAYOUT),
                 QuickAction.InsertKey(TextKeyData.TOGGLE_AUTOCORRECT),
-                QuickAction.InsertKey(TextKeyData.TOGGLE_INCOGNITO_MODE),
                 QuickAction.InsertKey(TextKeyData.ARROW_UP),
                 QuickAction.InsertKey(TextKeyData.ARROW_DOWN),
                 QuickAction.InsertKey(TextKeyData.ARROW_LEFT),
@@ -93,7 +95,6 @@ data class QuickActionArrangement(
                 QuickAction.InsertKey(TextKeyData.CLIPBOARD_CUT),
                 QuickAction.InsertKey(TextKeyData.CLIPBOARD_PASTE),
                 QuickAction.InsertKey(TextKeyData.CLIPBOARD_SELECT_ALL),
-                QuickAction.InsertKey(TextKeyData.LANGUAGE_SWITCH),
                 QuickAction.InsertKey(TextKeyData.FORWARD_DELETE),
                 QuickAction.InsertKey(TextKeyData.IME_HIDE_UI),
             ),
@@ -104,7 +105,7 @@ data class QuickActionArrangement(
                 // but were reachable only through swipe bindings the user had
                 // to already know about; the Page keys arrived in v1.9.58 with
                 // the same problem. Hidden rather than dynamic so no existing
-                // arrangement is reshuffled — the user drags them in from the
+                // arrangement is reshuffled â€” the user drags them in from the
                 // quick-action editor.
                 QuickAction.InsertKey(TextKeyData.MOVE_START_OF_LINE),
                 QuickAction.InsertKey(TextKeyData.MOVE_END_OF_LINE),

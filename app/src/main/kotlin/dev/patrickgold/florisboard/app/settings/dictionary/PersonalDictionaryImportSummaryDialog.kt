@@ -130,6 +130,7 @@ fun PersonalDictionaryImportSummaryDialog(
 private fun DictionaryImportFormat.labelRes(): Int {
     return when (this) {
         DictionaryImportFormat.JSON -> R.string.settings__udm__import_summary__format__json
+        DictionaryImportFormat.SWIFTKEY_VOCABULARY -> R.string.settings__udm__import_summary__format__swiftkey_vocabulary
         DictionaryImportFormat.XML -> R.string.settings__udm__import_summary__format__xml
         DictionaryImportFormat.CSV -> R.string.settings__udm__import_summary__format__csv
         DictionaryImportFormat.ZIP -> R.string.settings__udm__import_summary__format__zip

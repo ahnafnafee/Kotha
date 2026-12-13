@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import dev.patrickgold.florisboard.ime.theme.isFluentTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,7 +121,7 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
     val candidates by nlpManager.activeCandidatesFlow.collectAsState()
     val longPressDelay by prefs.keyboard.longPressDelay.collectAsState()
 
-    // ROADMAP §7 Next-3.4 — long-press a suggestion to surface an in-strip
+    // ROADMAP Â§7 Next-3.4 â€” long-press a suggestion to surface an in-strip
     // "Remove '<word>' from predictions?" prompt (SwiftKey/Gboard parity, closes
     // FlorisBoard #737, AnySoftKeyboard #1399, FlorisBoard #1888, COMM-A FR-22).
     // The actual removal is deferred until the user taps "Remove"; tapping
@@ -148,7 +149,7 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                 }
             },
             onCandidateLongPress = { n ->
-                // Can't use candidate directly — capture the live candidate at
+                // Can't use candidate directly â€” capture the live candidate at
                 // gesture time so the confirm prompt operates on what the user
                 // actually saw, even if the strip rerolls before they confirm.
                 // Guard the index: the list may have shrunk since render.
@@ -161,7 +162,7 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                 }
             },
         )
-        // ROADMAP §7 Next-11.2 — springy entry/exit for the confirm overlay.
+        // ROADMAP Â§7 Next-11.2 â€” springy entry/exit for the confirm overlay.
         // Critically-damped spring (Spring.DampingRatioMediumBouncy) gives a
         // tiny rebound on appear so the prompt reads as a deliberate action
         // rather than a flash. Exit is a faster scale-out so the user gets
@@ -265,6 +266,7 @@ internal fun CandidateStripContent(
     onCandidateLongPress: (Int) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val fluent = isFluentTheme()
     val visibleCandidates = CandidatesDisplayPolicy.visibleCandidates(displayMode, candidates)
     SnyggRow(
         elementName = FlorisImeUi.SmartbarCandidatesRow.elementName,
@@ -279,6 +281,15 @@ internal fun CandidateStripContent(
             Arrangement.Center
         },
     ) {
+        if (visibleCandidates.isEmpty() && fluent && displayMode == CandidatesDisplayMode.CLASSIC) {
+            repeat(3) { index ->
+                SnyggBox(
+                    elementName = FlorisImeUi.SmartbarCandidateWord.elementName,
+                    attributes = mapOf("center" to if (index == 1) 1 else 0),
+                    modifier = Modifier.fillMaxHeight().weight(if (index == 1) 1.36f else 1f),
+                ) {}
+            }
+        }
         if (visibleCandidates.isNotEmpty()) {
             val candidateModifier = if (visibleCandidates.size == 1) {
                 Modifier
@@ -305,7 +316,9 @@ internal fun CandidateStripContent(
                     )
                 }
                 CandidateItem(
-                    modifier = candidateModifier,
+                    modifier = if (fluent && n == 1 && visibleCandidates.size == 3 &&
+                        displayMode == CandidatesDisplayMode.CLASSIC
+                    ) Modifier.fillMaxHeight().weight(1.36f) else candidateModifier,
                     candidate = candidate,
                     index = n,
                     count = visibleCandidates.size,
@@ -320,7 +333,7 @@ internal fun CandidateStripContent(
 }
 
 /**
- * ROADMAP §7 Next-3.4 — confirmation overlay for "Remove '<word>' from
+ * ROADMAP Â§7 Next-3.4 â€” confirmation overlay for "Remove '<word>' from
  * predictions". Renders flush over the candidate strip. Square 8 dp corners
  * (per global UI rules); cancels on tap-outside; confirms via the right-hand
  * Remove button.
@@ -401,10 +414,13 @@ private fun CandidateItem(
     } else {
         FlorisImeUi.SmartbarCandidateWord
     }.elementName
-    val attributes = mapOf("auto-commit" to if (candidate.isEligibleForAutoCommit) 1 else 0)
+    val attributes = mapOf(
+        "auto-commit" to if (candidate.isEligibleForAutoCommit) 1 else 0,
+        "center" to if (index == 1 && count == 3) 1 else 0,
+    )
     val selector = if (isPressed) SnyggSelector.PRESSED else SnyggSelector.NONE
 
-    // ROADMAP §6 N8.3 — TalkBack semantic for each suggestion-strip slot. The
+    // ROADMAP Â§6 N8.3 â€” TalkBack semantic for each suggestion-strip slot. The
     // candidate text is the primary announce; eligible-for-user-removal candidates
     // also expose a "Remove from predictions" custom action so screen-reader users
     // can do what long-press does for sighted users.

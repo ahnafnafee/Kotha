@@ -29,20 +29,39 @@ internal object PersonalNgramRecency {
         return (nowMs - lastSeenMs).coerceAtLeast(0L).toDouble() / DAY_MS <= MAX_IDLE_DAYS
     }
 
-    /**
-     * Which keys of [counts] to keep when a table is over its cap: the highest recency-weighted
-     * count first, then the most recently seen. A pair typed once today outlives one typed once
-     * last month. Ranking by raw count alone threw out every new pair after a common word at the
-     * next save, before it could be typed a second time and become suggestible.
-     */
-    fun <K> keysToKeep(counts: Map<K, Int>, lastSeen: Map<K, Long>?, keep: Int, nowMs: Long): Set<K> {
-        return counts.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<K, Int>> { decayedScore(it.value, lastSeen?.get(it.key) ?: 0L, nowMs) }
-                    .thenByDescending { lastSeen?.get(it.key)?.takeIf { seen -> seen > 0L } ?: nowMs }
-            )
-            .take(keep)
-            .mapTo(HashSet()) { it.key }
+    // A full import can give every old phrase a higher count than a new one. Give the
+    // most recently used eighth of each table a week to earn repeat sightings.
+    private fun <K> retain(
+        keys: Set<K>, keep: Int, nowMs: Long, lastSeen: (K) -> Long, score: (K) -> Double,
+    ): Set<K> {
+        if (keep <= 0) return emptySet()
+        if (keys.size <= keep) return keys.toSet()
+        val ranked = keys.map { Triple(it, lastSeen(it), score(it)) }
+        val recent = ranked.filter { it.second > 0L && nowMs - it.second in 0L..604_800_000L }
+            .sortedWith(compareByDescending<Triple<K, Long, Double>> { it.second }.thenByDescending { it.third })
+            .take(keep / 8)
+            .mapTo(LinkedHashSet()) { it.first }
+        for (entry in ranked.sortedWith(
+            compareByDescending<Triple<K, Long, Double>> { it.third }.thenByDescending { it.second },
+        )) {
+            recent.add(entry.first)
+            if (recent.size == keep) break
+        }
+        return recent
+    }
+
+    fun <K> keysToKeep(counts: Map<K, Int>, lastSeen: Map<K, Long>?, keep: Int, nowMs: Long): Set<K> =
+        retain(counts.keys, keep, nowMs, { lastSeen?.get(it) ?: 0L }) {
+            decayedScore(counts.getValue(it), lastSeen?.get(it) ?: 0L, nowMs)
+        }
+
+    fun contextsToKeep(
+        counts: Map<String, Map<String, Int>>,
+        lastSeen: Map<String, Map<String, Long>>,
+        keep: Int,
+        nowMs: Long,
+    ): Set<String> = retain(counts.keys, keep, nowMs, { lastSeen[it]?.values?.maxOrNull() ?: 0L }) {
+        totalScore(counts.getValue(it), lastSeen[it], nowMs)
     }
 
     /** Recency-weighted total of [counts], for ranking whole contexts against each other. */

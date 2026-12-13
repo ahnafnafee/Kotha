@@ -55,6 +55,15 @@ fun KeyboardScreen() = FlorisScreen {
     content {
         PreferenceGroup(title = stringRes(R.string.pref__keyboard__group_rows_and_hints__label)) {
             SwitchPreference(
+                prefs.keyboard.fluentLayout,
+                title = stringRes(R.string.pref__keyboard__fluent_layout),
+            )
+            SwitchPreference(
+                prefs.keyboard.enterEmojiShortcut,
+                title = stringRes(R.string.pref__keyboard__enter_emoji_shortcut),
+                summary = stringRes(R.string.pref__keyboard__enter_emoji_shortcut_summary),
+            )
+            SwitchPreference(
                 prefs.keyboard.numberRow,
                 title = stringRes(R.string.pref__keyboard__number_row__label),
                 summary = stringRes(R.string.pref__keyboard__number_row__summary),

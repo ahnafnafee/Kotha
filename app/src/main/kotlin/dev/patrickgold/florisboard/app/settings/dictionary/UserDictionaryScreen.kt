@@ -55,6 +55,8 @@ import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.settings.advanced.BackupPassphraseDialog
 import dev.patrickgold.florisboard.app.settings.theme.DialogProperty
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryImportFormat
+import dev.patrickgold.florisboard.ime.dictionary.PersonalBigramStore
+import dev.patrickgold.florisboard.ime.dictionary.PersonalTrigramStore
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryImportException
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryImporter
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
@@ -382,7 +384,7 @@ fun UserDictionaryScreen(
     }
 
     fun parsePlainDictionaryImport(uri: Uri): ParsedDictionaryImport {
-        val importer = DictionaryImporter()
+        val importer = DictionaryImporter(context.cacheDir)
         val parsed = context.contentResolver.openInputStream(uri)?.use { stream ->
             importer.import(stream)
         } ?: throw DictionaryImportException("Could not read selected file.")
@@ -519,7 +521,7 @@ fun UserDictionaryScreen(
                         // below and leaks a slice of the user's vocabulary.
                         var sniff: ByteArray? = null
                         try {
-                            val importer = DictionaryImporter()
+                            val importer = DictionaryImporter(context.cacheDir)
                             val parsed = importer.import(ByteArrayInputStream(plaintext))
                             sniff = plaintext.copyOf(minOf(plaintext.size, 1024))
                             val format = importer.detectFormat(sniff)
@@ -565,6 +567,29 @@ fun UserDictionaryScreen(
             } finally {
                 finishDictionaryTransfer()
                 passphrase.fill('\u0000')
+            }
+        }
+    }
+
+    val importPredictions = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null || !canStartDictionaryMutation()) return@rememberLauncherForActivityResult
+        scope.launch {
+            startDictionaryTransfer(UserDictionaryTransferOperation.Importing)
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    val patterns = context.contentResolver.openInputStream(uri)?.use {
+                        DictionaryImporter(context.cacheDir).readSwiftKeyPatterns(it)
+                    } ?: throw DictionaryImportException("Could not read selected file.")
+                    val locale = FlorisLocale.fromTag("en-US")
+                    val pairs = PersonalBigramStore.get(context).importPatterns(patterns, locale)
+                    pairs + PersonalTrigramStore.get(context).importPatterns(patterns, locale)
+                }
+                context.showLongToast(R.string.settings__udm__predictions_added, "count" to count)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                handleImportFailure(error)
+            } finally {
+                finishDictionaryTransfer()
             }
         }
     }
@@ -746,6 +771,16 @@ fun UserDictionaryScreen(
                 text = { Text(text = stringRes(R.string.action__import)) },
                 enabled = entryActionsEnabled,
             )
+            if (type == UserDictionaryType.FLORIS) {
+                DropdownMenuItem(
+                    onClick = {
+                        importPredictions.launch("*/*")
+                        expanded = false
+                    },
+                    text = { Text(text = stringRes(R.string.settings__udm__import_predictions)) },
+                    enabled = entryActionsEnabled,
+                )
+            }
             DropdownMenuItem(
                 onClick = {
                     exportDictionary.launch("my-personal-dictionary.clb")

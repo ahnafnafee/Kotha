@@ -65,6 +65,8 @@ fun FlorisImeTheme(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalTextStyle provides TextStyle.Default,
             LocalActiveThemeName provides activeThemeInfo.name,
+            org.florisboard.lib.snygg.ui.LocalSnyggQueryDefaults provides
+                if (state.isIncognitoMode) mapOf("private" to 1) else emptyMap(),
         ) {
             ProvideSnyggTheme(
                 snyggTheme = snyggTheme,

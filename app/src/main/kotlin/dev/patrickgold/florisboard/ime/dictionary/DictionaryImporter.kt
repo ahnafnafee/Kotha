@@ -17,8 +17,14 @@
 package dev.patrickgold.florisboard.ime.dictionary
 
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
-import java.util.zip.ZipInputStream
+import java.io.OutputStream
+import java.nio.file.Files
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -28,7 +34,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * ROADMAP §7 Next-6.1 + Next-6.2 — personal-dictionary importers.
  *
- * Three supported source formats:
+ * Supported source formats include:
  *  1. **Gboard `PersonalDictionary.zip`** — what `Google Takeout > Keyboard`
  *     exports. The zip contains a single XML file
  *     `Phrase Personalization Words.xml` (or similar) where each `<entry>`
@@ -39,9 +45,10 @@ import kotlinx.serialization.json.JsonPrimitive
  *  3. **Generic CSV** — `word,frequency,shortcut,locale` per line, one entry
  *     per line, used by SwiftFloris's own Settings → Personal dictionary
  *     CSV export path (Next-6.3 documents this format).
+ *  4. **SwiftKey OneDrive vocabulary** — `vocabulary.txt`, either on its own or in the downloaded ZIP.
  *
- * Detection is structure-based: read the first entry of the archive (or the
- * first line of plain text) and route on its shape. Caller passes an
+ * Detection is structure-based: inspect the ZIP signature or the first line
+ * of plain text, then route to the matching parser. Caller passes an
  * [InputStream] (typically from a `ContentResolver.openInputStream(uri)`
  * call against an Android document picker URI); the importer never reads
  * arbitrary paths.
@@ -51,11 +58,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * responsible for the actual DB write so this class stays Android-free
  * (testable as plain JVM Kotlin).
  *
- * Privacy invariant: importer parses the file in-memory and never writes a
- * staging copy to disk. On bad input it throws [DictionaryImportException]
- * with a user-facing reason; the dictionary state is unchanged.
+ * Plain files are parsed in memory. ZIP reads use a bounded temporary copy
+ * in the app cache, deleted when parsing finishes. The importer does not
+ * modify the personal dictionary.
  */
-class DictionaryImporter {
+class DictionaryImporter(private val cacheDir: File? = null) {
 
     fun import(input: InputStream): List<PersonalDictionaryEntry> {
         // We need to peek the first few bytes to choose a parser. Wrap the
@@ -72,12 +79,14 @@ class DictionaryImporter {
             DictionaryImportFormat.XML -> parseGboardXml(buffered.readUtf8TextLimited("XML dictionary import"))
             DictionaryImportFormat.CSV -> parseCsv(buffered.readUtf8TextLimited("CSV dictionary import"))
             DictionaryImportFormat.JSON -> parseSwiftKeyJson(buffered.readUtf8TextLimited("SwiftKey JSON dictionary import"))
+            DictionaryImportFormat.SWIFTKEY_VOCABULARY ->
+                parseSwiftKeyVocabulary(buffered.readUtf8TextLimited("SwiftKey OneDrive vocabulary"))
             DictionaryImportFormat.FLORIS -> parseFlorisCombinedList(
                 buffered.readUtf8TextLimited("SwiftFloris personal dictionary export"),
             )
             DictionaryImportFormat.UNKNOWN -> throw DictionaryImportException(
                 "Unrecognised dictionary format. Supported: Gboard PersonalDictionary.zip, " +
-                    "FlorisBoard/HeliBoard .flbackup, SwiftKey swiftkey-cloud.json, " +
+                    "FlorisBoard/HeliBoard .flbackup, SwiftKey JSON or OneDrive vocabulary, " +
                     "SwiftFloris combined-list export, or word,frequency,shortcut,locale CSV.",
             )
         }
@@ -93,6 +102,9 @@ class DictionaryImporter {
         // strip it explicitly before pattern-matching so BOMed files
         // route to the correct parser.
         val asText = String(sniff, Charsets.UTF_8).removePrefix(UTF8_BOM).trimStart()
+        if (hasSwiftKeyVocabularyHeader(asText)) {
+            return DictionaryImportFormat.SWIFTKEY_VOCABULARY
+        }
         if (asText.startsWith("<?xml") || asText.startsWith("<userdictionary")) {
             return DictionaryImportFormat.XML
         }
@@ -136,16 +148,8 @@ class DictionaryImporter {
         val found = mutableListOf<PersonalDictionaryEntry>()
         val cumulativeBytes = LongHolder()
         var sawCandidateEntry = false
-        ZipInputStream(stream).use { zis ->
-            var entryCount = 0
-            while (true) {
-                val entry = zis.nextEntry ?: break
-                entryCount++
-                if (entryCount > MAX_ZIP_ENTRIES) {
-                    throw DictionaryImportException(
-                        "Zip archive contains too many files; expected a small dictionary export.",
-                    )
-                }
+        withDictionaryZip(stream) { zip ->
+            for (entry in zip.entries()) {
                 val name = entry.name.lowercase()
                 // Skip directories and Mac-style hidden files.
                 if (entry.isDirectory) continue
@@ -154,14 +158,14 @@ class DictionaryImporter {
                     name.endsWith(".xml") -> {
                         sawCandidateEntry = true
                         found += parseGboardXml(
-                            zis.readUtf8TextLimited("Zip entry ${entry.name}", cumulativeBytes),
+                            zip.readDictionaryEntry(entry, cumulativeBytes),
                         )
                         checkEntryLimit(found.size)
                     }
                     name.endsWith(".csv") -> {
                         sawCandidateEntry = true
                         found += parseCsv(
-                            zis.readUtf8TextLimited("Zip entry ${entry.name}", cumulativeBytes),
+                            zip.readDictionaryEntry(entry, cumulativeBytes),
                         )
                         checkEntryLimit(found.size)
                     }
@@ -176,9 +180,17 @@ class DictionaryImporter {
                         //      `words` keys present).
                         sawCandidateEntry = true
                         found += parseSwiftKeyJson(
-                            zis.readUtf8TextLimited("Zip entry ${entry.name}", cumulativeBytes),
+                            zip.readDictionaryEntry(entry, cumulativeBytes),
                         )
                         checkEntryLimit(found.size)
+                    }
+                    name.substringAfterLast('/') == "vocabulary.txt" -> {
+                        val vocabulary = zip.readDictionaryEntry(entry, cumulativeBytes)
+                        if (hasSwiftKeyVocabularyHeader(vocabulary)) {
+                            sawCandidateEntry = true
+                            found += parseSwiftKeyVocabulary(vocabulary)
+                            checkEntryLimit(found.size)
+                        }
                     }
                     name.endsWith(".db") || name.endsWith(".sqlite") -> {
                         // Some FlorisBoard/HeliBoard backups carry the personal
@@ -208,11 +220,66 @@ class DictionaryImporter {
                     "Zip archive contains a dictionary file but no entries were recognised."
                 } else {
                     "Zip archive contains no recognisable dictionary file " +
-                        "(looking for *.xml, *.csv, or *.json)."
+                        "(looking for *.xml, *.csv, *.json, or SwiftKey vocabulary.txt)."
                 },
             )
         }
         return found
+    }
+
+    private fun <T> withDictionaryZip(stream: InputStream, read: (ZipFile) -> T): T {
+        // OneDrive uses data descriptors for stored entries, which requires
+        // reading sizes from the central directory rather than the local headers.
+        val temporaryZip = File.createTempFile("dictionary-import-", ".zip", cacheDir)
+        try {
+            temporaryZip.outputStream().use { output ->
+                stream.copyDictionaryBytesTo(output, "Dictionary archive", MAX_ZIP_FILE_BYTES)
+            }
+            ZipFile(temporaryZip).use { zip ->
+                if (zip.size() > MAX_ZIP_ENTRIES) {
+                    throw DictionaryImportException(
+                        "Zip archive contains too many files; expected a small dictionary export.",
+                    )
+                }
+                return read(zip)
+            }
+        } finally {
+            Files.deleteIfExists(temporaryZip.toPath())
+        }
+    }
+
+    internal fun readSwiftKeyPatterns(stream: InputStream): List<SwiftKeyModel.Pattern> =
+        withDictionaryZip(stream) { zip ->
+            val entries = zip.entries().asSequence().toList()
+            val model = entries.singleOrNull { it.name.substringAfterLast('/') == "dynamic.lm" }
+                ?: throw DictionaryImportException("Select the SwiftKey OneDrive ZIP containing dynamic.lm.")
+            val vocabulary = zip.getEntry(model.name.removeSuffix("dynamic.lm") + "vocabulary.txt")
+                ?: throw DictionaryImportException("Missing SwiftKey vocabulary.txt.")
+            val text = zip.readDictionaryEntry(vocabulary, LongHolder())
+            if (!hasSwiftKeyVocabularyHeader(text)) throw DictionaryImportException("Unknown SwiftKey vocabulary.")
+            val words = parseSwiftKeyVocabulary(text).mapTo(HashSet()) { it.word }
+            val bytes = ByteArrayOutputStream()
+            CheckedInputStream(zip.getInputStream(model), CRC32()).use { input ->
+                input.copyDictionaryBytesTo(bytes, "SwiftKey model", MAX_IMPORT_FILE_BYTES)
+                if (input.checksum.value != model.crc) throw DictionaryImportException("Invalid SwiftKey model checksum.")
+            }
+            SwiftKeyModel.decode(bytes.toByteArray(), words)
+        }
+
+    private fun hasSwiftKeyVocabularyHeader(text: String): Boolean =
+        text.lineSequence().first().removePrefix(UTF8_BOM).trimEnd() == SWIFTKEY_VOCABULARY_HEADER
+
+    private fun parseSwiftKeyVocabulary(text: String): List<PersonalDictionaryEntry> = buildList {
+        text.lineSequence()
+            .drop(1)
+            .dropWhile { it.isBlank() || it == "#" || it.startsWith("# ") }
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .forEach { word ->
+                // The word list carries no frequencies, locale tags, or shortcut mappings.
+                add(PersonalDictionaryEntry(word = word, frequency = 128, shortcut = null, locale = null))
+                checkEntryLimit(size)
+            }
     }
 
     /** Mutable long holder used to track cumulative bytes read across the
@@ -429,20 +496,40 @@ class DictionaryImporter {
         cumulative: LongHolder = LongHolder(),
     ): String {
         val out = ByteArrayOutputStream()
+        copyDictionaryBytesTo(out, label, MAX_IMPORT_FILE_BYTES, cumulative)
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    private fun ZipFile.readDictionaryEntry(entry: ZipEntry, cumulative: LongHolder): String {
+        return CheckedInputStream(getInputStream(entry), CRC32()).use { input ->
+            val text = input.readUtf8TextLimited("Zip entry ${entry.name}", cumulative)
+            if (input.checksum.value != entry.crc) {
+                throw DictionaryImportException("Zip entry ${entry.name} failed its checksum.")
+            }
+            text
+        }
+    }
+
+    private fun InputStream.copyDictionaryBytesTo(
+        output: OutputStream,
+        label: String,
+        maxBytes: Long,
+        cumulative: LongHolder? = null,
+    ) {
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var entryBytes = 0L
         while (true) {
             val read = read(buffer)
             if (read < 0) break
             entryBytes += read
-            cumulative.value += read
-            if (entryBytes > MAX_IMPORT_FILE_BYTES) {
+            if (entryBytes > maxBytes) {
                 throw DictionaryImportException(
-                    "$label exceeds the ${MAX_IMPORT_FILE_BYTES / (1024 * 1024)} MiB safety limit.",
+                    "$label exceeds the ${maxBytes / (1024 * 1024)} MiB safety limit.",
                     isSafetyLimit = true,
                 )
             }
-            if (cumulative.value > MAX_IMPORT_FILE_BYTES) {
+            if (cumulative != null) cumulative.value += read
+            if (cumulative != null && cumulative.value > MAX_IMPORT_FILE_BYTES) {
                 // Cumulative cap across the whole archive — without this a
                 // 256-entry zip of 16 MiB-each entries could push 4 GiB
                 // through the importer before the per-entry cap fired on
@@ -452,9 +539,8 @@ class DictionaryImporter {
                     isSafetyLimit = true,
                 )
             }
-            out.write(buffer, 0, read)
+            output.write(buffer, 0, read)
         }
-        return String(out.toByteArray(), Charsets.UTF_8)
     }
 
     private fun checkEntryLimit(size: Int) {
@@ -535,6 +621,7 @@ class DictionaryImporter {
         internal const val MAX_IMPORTED_ENTRIES = 50_000
         private const val MAX_JSON_DEPTH = 64
         private const val MAX_ZIP_ENTRIES = 256
+        private const val MAX_ZIP_FILE_BYTES = 32L * 1024L * 1024L
         // Lazy up to the self-closing "/>", not "any run containing no slash".
         // A personal dictionary is exactly where "24/7", "km/h" and "n/a" live,
         // and excluding "/" from the attribute run meant those entries never
@@ -544,6 +631,7 @@ class DictionaryImporter {
             options = setOf(RegexOption.IGNORE_CASE),
         )
         private val NUMERIC_ENTITY_REGEX = Regex("&#(?:[xX]([0-9a-fA-F]+)|([0-9]+));")
+        private const val SWIFTKEY_VOCABULARY_HEADER = "# Your SwiftKey vocabulary"
         // U+FEFF zero-width no-break space (UTF-8 BOM after decoding). Spelled
         // out as an escape sequence so the source file itself does not need
         // to carry a BOM-bearing literal.
@@ -557,6 +645,7 @@ enum class DictionaryImportFormat {
     CSV,
     /** ROADMAP §6 N16.2 — SwiftKey `swiftkey-cloud.json` export. */
     JSON,
+    SWIFTKEY_VOCABULARY,
     /** SwiftFloris / legacy Floris semicolon key-value personal dictionary export. */
     FLORIS,
     UNKNOWN,

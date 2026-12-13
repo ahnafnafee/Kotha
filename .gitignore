@@ -126,3 +126,18 @@ AGENTS.md
 .ai/
 PROJECT_CONTEXT.md
 CONTINUATION_PROMPT.md
+
+# Local SwiftKey packages, OneDrive exports and personal typing data
+/swiftkey/
+*.apkm
+[Oo]ne[Dd]rive*.zip
+*[Ss]wift[Kk]ey*.zip
+*[Ss]wift[Kk]ey*.json
+vocabulary*.txt
+vocabulary*.json
+*.lm
+personal_bigram*.tsv
+personal_trigram*.tsv
+learn_pending_words.tsv
+*.flbackup
+*.fldic

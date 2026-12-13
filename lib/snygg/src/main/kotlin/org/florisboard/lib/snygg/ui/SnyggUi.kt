@@ -65,6 +65,9 @@ import org.florisboard.lib.snygg.value.SnyggStaticColorValue
 import org.florisboard.lib.snygg.value.SnyggUriValue
 import org.florisboard.lib.snygg.value.SnyggValue
 
+/** Attributes shared by all element queries in this subtree. Local attributes take precedence. */
+val LocalSnyggQueryDefaults = compositionLocalOf<SnyggQueryAttributes> { emptyMap() }
+
 internal val LocalSnyggTheme: ProvidableCompositionLocal<SnyggTheme> =
     compositionLocalOf {
         error("ProvideSnyggTheme not called.")
@@ -272,10 +275,11 @@ internal fun SnyggTheme.rememberQuery(
     val dynamicLightColorScheme = LocalSnyggDynamicLightColorScheme.current
     val dynamicDarkColorScheme = LocalSnyggDynamicDarkColorScheme.current
     val fontSizeMultiplier = LocalSnyggFontSizeMultiplier.current
-    return remember(this, elementName, attributes, mergedSelector, parentStyle, dynamicLightColorScheme, dynamicDarkColorScheme, fontSizeMultiplier) {
+    val defaults = LocalSnyggQueryDefaults.current
+    return remember(this, elementName, defaults, attributes, mergedSelector, parentStyle, dynamicLightColorScheme, dynamicDarkColorScheme, fontSizeMultiplier) {
         query(
             elementName = elementName ?: "",
-            attributes,
+            if (defaults.isEmpty()) attributes else defaults + attributes,
             mergedSelector,
             parentStyle,
             dynamicLightColorScheme,
