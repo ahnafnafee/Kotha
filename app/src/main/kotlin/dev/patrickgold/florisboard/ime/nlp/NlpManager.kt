@@ -1182,6 +1182,11 @@ class NlpManager(
         assembleCandidates()
     }
 
+    /** Typing or picking another word retires the offered clip, as SwiftKey does. */
+    fun dismissClipboardSuggestion() {
+        clipboardManager.primaryClip?.let { clipboardSuggestionProvider.dismiss(it) }
+    }
+
     inner class ClipboardSuggestionProvider internal constructor(private val context: Context) : SuggestionProvider {
         // History-disabled clips share id zero. A copy has its own timestamp
         // even if the history database reuses or assigns the row ID later.
@@ -1231,6 +1236,10 @@ class NlpManager(
                 return emptyList()
             }
             val currentItem = clipboardManager.primaryClip ?: return emptyList()
+            if (content.composingText.isNotEmpty()) {
+                dismiss(currentItem)
+                return emptyList()
+            }
             if (currentItem.type != ItemType.TEXT || currentItem.isSensitive || currentItem.text.isNullOrBlank()) {
                 return emptyList()
             }

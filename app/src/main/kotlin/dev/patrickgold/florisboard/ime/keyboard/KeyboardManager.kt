@@ -590,7 +590,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         val committed = when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
-            else -> editorInstance.commitCompletion(candidate)
+            else -> editorInstance.commitCompletion(candidate).also { if (it) nlpManager.dismissClipboardSuggestion() }
         }
         val sourceProvider = candidate.sourceProvider
         if (CandidateCommitSideEffectPolicy.shouldNotifyAcceptedProvider(
