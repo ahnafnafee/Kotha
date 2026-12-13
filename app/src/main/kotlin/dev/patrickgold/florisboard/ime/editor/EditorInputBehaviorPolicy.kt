@@ -63,6 +63,23 @@ internal object EditorInputBehaviorPolicy {
             punctuationRule.symbolsPrecedingAutoSpace.contains(text.first())
     }
 
+    /**
+     * True when [text] is punctuation typed after "word " that should attach to the word, as in
+     * "word ," becoming "word, ". A colon is left alone so ":)" can still follow a space.
+     */
+    fun shouldPullPunctuationBack(
+        text: String,
+        textBeforeCursor: String,
+        isAutoSpacePunctuationEnabled: Boolean,
+        isRawInputEditor: Boolean,
+        isNormalKeyVariation: Boolean,
+    ): Boolean {
+        if (!isAutoSpacePunctuationEnabled || isRawInputEditor || !isNormalKeyVariation) return false
+        if (text.length != 1 || text[0] !in ".,!?;") return false
+        return textBeforeCursor.length >= 2 && textBeforeCursor.last() == ' ' &&
+            textBeforeCursor[textBeforeCursor.length - 2].isLetterOrDigit()
+    }
+
     fun shouldAutoCapitalizeAfter(
         char: String,
         textBeforeCursor: String,

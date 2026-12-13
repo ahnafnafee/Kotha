@@ -31,6 +31,21 @@ class EditorInputBehaviorPolicyTest : FunSpec({
         symbolsTerminatingSentence = ".?!",
     )
 
+    test("punctuation after a word and a space attaches to the word") {
+        fun pull(text: String, before: String, enabled: Boolean = true) =
+            EditorInputBehaviorPolicy.shouldPullPunctuationBack(text, before, enabled, false, true)
+        for (mark in listOf(",", ".", "!", "?", ";")) pull(mark, "o ") shouldBe true
+        pull(",", "7 ") shouldBe true
+        pull(":", "o ") shouldBe false
+        pull(",", "o") shouldBe false
+        pull(",", ". ") shouldBe false
+        pull(",", "  ") shouldBe false
+        pull(",", " ") shouldBe false
+        pull("a", "o ") shouldBe false
+        pull(",", "o ", enabled = false) shouldBe false
+        EditorInputBehaviorPolicy.shouldPullPunctuationBack(",", "o ", true, true, true) shouldBe false
+    }
+
     test("address punctuation uses the current token only") {
         for (text in listOf("email name+work@example", "WWW", "www.example", "https://docs",
             "http://localhost/file", "site.co", "see example.com/path", "user@server.co")) {
