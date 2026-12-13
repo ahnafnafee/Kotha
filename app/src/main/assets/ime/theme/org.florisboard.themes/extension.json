@@ -10,6 +10,18 @@
   },
   "themes": [
     {
+      "id": "carbon",
+      "label": "Carbon",
+      "authors": [ "SwiftFloris" ],
+      "isNight": true
+    },
+    {
+      "id": "carbon_fluent",
+      "label": "Carbon (Fluent Dynamic)",
+      "authors": [ "SwiftFloris" ],
+      "isNight": true
+    },
+    {
       "id": "floris_day",
       "label": "Floris Day",
       "authors": [ "patrickgold" ],

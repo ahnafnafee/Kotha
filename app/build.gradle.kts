@@ -731,6 +731,7 @@ tasks.register("verifyReleaseDevtoolsIsolation") {
 // one silently certifies what it does not check; the stronger one is kept.
 
 dependencies {
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     val composeBom = enforcedPlatform(libs.androidx.compose.bom)
     implementation(composeBom)
     // testImplementation(composeBom)

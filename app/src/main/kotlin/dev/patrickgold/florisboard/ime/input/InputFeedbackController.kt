@@ -84,11 +84,16 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
     @Volatile
     private var customSounds: Map<KeypressSoundClass, LoadedSound> = emptyMap()
     private var loadedSoundRevision: Long = -1L
+    private val packPlayer = KeypressPackPlayer(soundPool, ims.assets)
 
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) packPlayer.loaded(sampleId)
             val loaded = customSounds.values.firstOrNull { it.soundId == sampleId } ?: return@setOnLoadCompleteListener
             loaded.isReady = status == 0
+        }
+        scope.launch(Dispatchers.IO) {
+            prefs.inputFeedback.audioSoundPack.asFlow().collect { packPlayer.select(it) }
         }
     }
 
@@ -139,6 +144,12 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
         if (prefs.inputFeedback.hapticFeatKeyPress.get()) performHapticFeedback(data, 1.0)
     }
 
+    fun keyRelease(data: KeyData) {
+        if (prefs.inputFeedback.audioFeatKeyPress.get() && prefs.inputFeedback.audioSoundPack.get().hasRelease) {
+            performAudioFeedback(data, 1.0, release = true)
+        }
+    }
+
     fun keyLongPress(data: KeyData = TextKeyData.UNSPECIFIED) {
         if (prefs.inputFeedback.audioFeatKeyLongPress.get()) performAudioFeedback(data, 0.7)
         if (prefs.inputFeedback.hapticFeatKeyLongPress.get()) performHapticFeedback(data, 0.4)
@@ -168,15 +179,16 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
      */
     fun dispose() {
         scope.cancel()
+        packPlayer.dispose()
         soundPool.release()
     }
 
-    private fun performAudioFeedback(data: KeyData, factor: Double) {
+    private fun performAudioFeedback(data: KeyData, factor: Double, release: Boolean = false) {
         // A volatile long read on the keypress path, and a reload only when it
         // moved. Cheap enough to sit here, which is what lets an import made
         // while the keyboard is on screen be audible on the next key.
-        syncCustomSounds()
-        if (audioManager == null && customSounds.isEmpty()) return
+        val pack = prefs.inputFeedback.audioSoundPack.get()
+        if (pack == KeypressSoundPack.CUSTOM) syncCustomSounds()
         if (!prefs.inputFeedback.audioEnabled.get()) return
         if (InputFeedbackSystemSwitches.isSilencedByPhone(
                 keyboardSwitchOn = true,
@@ -192,7 +204,12 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
                 // Only once the sample has finished decoding. Playing an id
                 // that has not is silent, and silence is worse than the system
                 // effect the user had before.
-                val customSoundId = customSounds[soundClass]?.takeIf { it.isReady }?.soundId
+                val customSoundId = when (pack) {
+                    KeypressSoundPack.SYSTEM -> null
+                    KeypressSoundPack.CUSTOM -> customSounds[soundClass]?.takeIf { it.isReady }?.soundId
+                    else -> packPlayer.sample(pack, data.code, release)
+                }
+                if (release && customSoundId == null) return@launch
                 if (customSoundId != null) {
                     flogDebug { "Perform custom audio with volume=$volume and class=$soundClass" }
                     soundPool.play(

@@ -769,6 +769,7 @@ fun BackupScreen() = FlorisScreen {
             }
             BackupFlowNotice.None -> Unit
         }
+        LearningFolderPanel(context)
         FlorisInfoCard(
             modifier = Modifier.padding(8.dp),
             text = stringRes(R.string.backup_and_restore__back_up__privacy_title),

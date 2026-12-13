@@ -141,3 +141,4 @@ personal_trigram*.tsv
 learn_pending_words.tsv
 *.flbackup
 *.fldic
+*.sflearn

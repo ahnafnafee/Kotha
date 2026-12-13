@@ -878,6 +878,7 @@ fun RestoreScreen() = FlorisScreen {
 
     content {
         val workspace = restoreWorkspace
+        if (workspace == null && !isRestoreInProgress) LearningRestorePanel(context)
         when (BackupRestorePolicy.resolveRestoreFlowNotice(
             isRestoreInProgress = isRestoreInProgress,
             hasWorkspace = workspace != null,

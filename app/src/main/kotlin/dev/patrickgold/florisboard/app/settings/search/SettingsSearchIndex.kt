@@ -293,6 +293,7 @@ object SettingsSearchIndex {
 
         // keyboard/InputFeedbackScreen.kt
         entry("input-feedback.audio-enabled", R.string.settings__input_feedback__title, R.string.pref__input_feedback__audio_enabled__label, destination = SettingsSearchDestination.INPUT_FEEDBACK),
+        entry("input-feedback.sound-pack", R.string.settings__input_feedback__title, R.string.pref__input_feedback__sound_pack__label, destination = SettingsSearchDestination.INPUT_FEEDBACK),
         entry("input-feedback.audio-volume", R.string.settings__input_feedback__title, R.string.pref__input_feedback__audio_volume__label, destination = SettingsSearchDestination.INPUT_FEEDBACK),
         entry("input-feedback.custom-sounds-standard", R.string.settings__input_feedback__title, R.string.pref__input_feedback__custom_sounds__standard__label, destination = SettingsSearchDestination.INPUT_FEEDBACK),
         entry("input-feedback.custom-sounds-delete", R.string.settings__input_feedback__title, R.string.pref__input_feedback__custom_sounds__delete__label, destination = SettingsSearchDestination.INPUT_FEEDBACK),

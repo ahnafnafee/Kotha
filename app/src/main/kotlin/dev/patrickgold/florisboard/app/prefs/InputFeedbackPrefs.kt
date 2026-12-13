@@ -30,6 +30,7 @@ import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.input.HapticVibrationMode
 import dev.patrickgold.florisboard.ime.input.InputFeedbackActivationMode
+import dev.patrickgold.florisboard.ime.input.KeypressSoundPack
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
@@ -78,6 +79,10 @@ open class InputFeedbackPrefs : PreferenceModel() {
     val audioActivationMode = enum(
         key = "input_feedback__audio_activation_mode",
         default = InputFeedbackActivationMode.RESPECT_SYSTEM_SETTINGS,
+    )
+    val audioSoundPack = enum(
+        key = "input_feedback__audio_sound_pack",
+        default = KeypressSoundPack.CUSTOM,
     )
     val audioVolume = int(
         key = "input_feedback__audio_volume",

@@ -96,6 +96,18 @@ internal class PendingLearnedWords(
         }
     }
 
+    fun snapshot(): List<String> = synchronized(lock) { loadedLocked().toList() }
+
+    fun merge(sightings: List<String>): Int = synchronized(lock) {
+        val set = loadedLocked()
+        val before = set.size
+        for (entry in sightings) {
+            if (set.size >= maxEntries) break
+            key(entry.substringAfter('\t'), entry.substringBefore('\t'))?.let(set::add)
+        }
+        set.size - before
+    }
+
     fun size(): Int = synchronized(lock) { loadedLocked().size }
 
     /** Empties the list in memory. Call [save] or [deleteFile] to make it stick. */

@@ -30,7 +30,7 @@ class AppPrefsPartitionTest : FunSpec({
     test("partition keeps app preference keys, types, and defaults stable") {
         val rows = FlorisPreferenceModelImpl().toGoldenRows()
 
-        rows shouldHaveSize 215
+        rows shouldHaveSize 222
         rows shouldBe EXPECTED_APP_PREFS_GOLDEN.trimIndent().lines()
     }
 
@@ -193,6 +193,7 @@ input_feedback__audio_feat_gesture_swipe	b	false
 input_feedback__audio_feat_key_long_press	b	false
 input_feedback__audio_feat_key_press	b	true
 input_feedback__audio_feat_key_repeated_action	b	false
+input_feedback__audio_sound_pack	s	CUSTOM
 input_feedback__audio_volume	i	50
 input_feedback__haptic_activation_mode	s	RESPECT_SYSTEM_SETTINGS
 input_feedback__haptic_enabled	b	true
@@ -297,6 +298,12 @@ sync__device_id	s	<empty>
 sync__manual_export_target_uri	s	<empty>
 sync__paired_devices_json	s	[]
 theme__accent_color	s	0000000000000010
+theme__carbon_color	s	ff0a84ff00000000
+theme__carbon_idle_enter	b	false
+theme__carbon_intensity	i	93
+theme__carbon_light	b	false
+theme__carbon_reflections	b	true
+theme__carbon_use_accent	b	false
 theme__day_theme_id	s	org.florisboard.themes.my:fluent_dynamic_light
 theme__editor_color_representation	s	HEX
 theme__editor_display_kbd_after_dialogs	s	REMEMBER

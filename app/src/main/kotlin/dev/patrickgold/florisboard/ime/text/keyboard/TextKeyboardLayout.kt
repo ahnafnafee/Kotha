@@ -187,7 +187,9 @@ fun TextKeyboardLayout(
         if (c.alpha < 0.1f) Color.Green else c
     }
 
+    val carbon = dev.patrickgold.florisboard.ime.theme.isCarbonTheme() && !evaluator.state.isIncognitoMode
     val controller = remember { TextKeyboardLayoutController(context) }.also {
+        it.carbonKeys = carbon
         it.keyboard = keyboard
         if (glideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
             val keys = keyboard.keys().asSequence().toList()
@@ -402,16 +404,62 @@ fun TextKeyboardLayout(
         popupUiController.keyHintConfiguration = prefs.keyboard.keyHintConfiguration()
         controller.popupUiController = popupUiController
         val debugShowTouchBoundaries by prefs.devtools.showKeyTouchBoundaries.collectAsState()
+        val illuminated by prefs.theme.carbonLight.collectAsState()
+        val reflections by prefs.theme.carbonReflections.collectAsState()
+        val idleEnter by prefs.theme.carbonIdleEnter.collectAsState()
+        val intensity by prefs.theme.carbonIntensity.collectAsState()
+        val useAccent by prefs.theme.carbonUseAccent.collectAsState()
+        val chosenColor by prefs.theme.carbonColor.collectAsState()
+        val light = when {
+            !carbon || !illuminated -> Color.Unspecified
+            useAccent -> dev.patrickgold.florisboard.ime.theme.LocalPerAppAccent.current ?: Color(0xffea671b)
+            chosenColor == Color.Unspecified -> Color(0xff0a84ff)
+            else -> chosenColor
+        }
         for (textKey in keyboard.keys()) {
             TextKeyButton(
                 textKey, evaluator, desiredKey,
                 debugShowTouchBoundaries,
                 controller = controller,
                 reducedMotion = reducedMotion,
+                carbon = carbon,
+                light = light,
                 honeycombShape = keyboard.layoutStyle == TextKeyboardLayoutStyle.Honeycomb,
             )
         }
 
+        if (carbon && reflections && intensity > 0) {
+            Canvas(Modifier.fillMaxSize()) {
+                for (source in keyboard.keys()) {
+                    if (!source.isVisible) continue
+                    val code = source.computedData.code
+                    val color = when {
+                        light != Color.Unspecified && (source.isPressed ||
+                            (code == KeyCode.SHIFT && evaluator.state.isUppercase)) -> light
+                        code == KeyCode.ENTER && (idleEnter || source.isPressed) -> Color(0xffed691d)
+                        else -> continue
+                    }
+                    val b = source.visibleBounds
+                    val center = Offset(b.left + b.width / 2, b.top + b.height / 2)
+                    val radius = minOf(b.width, b.height * 0.71f) * 2.32f
+                    val brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(color.copy(alpha = intensity.coerceIn(0, 100) * 0.008f), color.copy(alpha = 0f)),
+                        center, radius,
+                    )
+                    // Light lands on the plastic only. Leave the gaps and the source itself dark.
+                    for (target in keyboard.keys()) {
+                        if (target === source || !target.isVisible || target.isPressed) continue
+                        val t = target.visibleBounds
+                        if (t.left > center.x + radius || t.top > center.y + radius ||
+                            t.left + t.width < center.x - radius || t.top + t.height < center.y - radius) continue
+                        drawRoundRect(
+                            brush, Offset(t.left, t.top), androidx.compose.ui.geometry.Size(t.width, t.height),
+                            androidx.compose.ui.geometry.CornerRadius(minOf(t.width * 0.19f, t.height * 0.14f)),
+                        )
+                    }
+                }
+            }
+        }
         popupUiController.RenderPopups()
     }
 
@@ -444,6 +492,8 @@ private fun TextKeyButton(
     debugShowTouchBoundaries: Boolean,
     controller: TextKeyboardLayoutController,
     reducedMotion: Boolean,
+    carbon: Boolean,
+    light: Color,
     honeycombShape: Boolean = false,
 ) = with(LocalDensity.current) {
     // ROADMAP §6 N8.3a — context needed for the localized
@@ -487,7 +537,7 @@ private fun TextKeyButton(
     // §6 N8.4 — reduced-motion users (Developer Options → Animator duration scale
     // = 0) get a static 1.0× — the PRESSED Snygg selector still flips colors so
     // the press still reads visually, just without animation.
-    val pressTarget = if (key.isPressed && !reducedMotion) 1.03f else 1.0f
+    val pressTarget = if (!carbon && key.isPressed && !reducedMotion) 1.03f else 1.0f
     val pressScale by animateFloatAsState(
         targetValue = pressTarget,
         animationSpec = if (reducedMotion) {
@@ -530,6 +580,12 @@ private fun TextKeyButton(
         }
         .let { base -> if (honeycombShape) base.clip(HoneycombHexShape) else base }
         .clearAndSetSemantics { }
+        .let { base ->
+            if (carbon) {
+                val active = light != Color.Unspecified && key.computedData.code == KeyCode.SHIFT && evaluator.state.isUppercase
+                base.carbonKey(key.computedData.code, key.isPressed, reducedMotion, light, active)
+            } else base
+        }
 
     SnyggBox(
         FlorisImeUi.Key.elementName,
@@ -799,6 +855,7 @@ private class TextKeyboardLayoutController(
     private val inputFeedbackController get() = FlorisImeService.inputFeedbackController()
     private val keyHintConfiguration = prefs.keyboard.keyHintConfiguration()
     private val pointerMap: PointerMap<TouchPointer> = PointerMap { TouchPointer() }
+    var carbonKeys = false
     lateinit var popupUiController: PopupUiController
 
     fun performAccessibilityClick(key: TextKey): Boolean {
@@ -1127,7 +1184,7 @@ private class TextKeyboardLayoutController(
                     }
                 },
             )
-            if (prefs.keyboard.popupEnabled.get() && popupUiController.isSuitableForPopups(key)) {
+            if (!carbonKeys && prefs.keyboard.popupEnabled.get() && popupUiController.isSuitableForPopups(key)) {
                 popupUiController.show(key)
             }
             inputFeedbackController?.keyPress(key.computedData)
@@ -1183,6 +1240,9 @@ private class TextKeyboardLayoutController(
         val activeKey = pointer.activeKey
         if (initialKey != null && activeKey != null) {
             activeKey.isPressed = false
+            if (!pointer.hasTriggeredGestureMove) {
+                inputFeedbackController?.keyRelease(activeKey.computedDataOnDown)
+            }
             if (popupUiController.isSuitableForPopups(activeKey)) {
                 val retData = popupUiController.getActiveKeyData(activeKey)
                 if (retData != null && !pointer.hasTriggeredGestureMove) {

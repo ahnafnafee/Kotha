@@ -278,6 +278,14 @@ class DictionaryManager private constructor(context: Context) {
     private val pendingLearnedWords = PendingLearnedWords(
         File(applicationContext.filesDir, PendingLearnedWords.FILE_NAME),
     )
+    internal fun pendingSnapshot() = pendingLearnedWords.snapshot()
+
+    internal fun mergePending(entries: List<String>): Int {
+        val added = pendingLearnedWords.merge(entries)
+        if (added > 0) check(pendingLearnedWords.save())
+        return added
+    }
+
     private val pendingLearnedWordsSaveQueued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     init {

@@ -142,6 +142,16 @@ internal object SwiftKeyCandidateRanker {
         val currentWord = context.currentWord.trim()
         val typedWordKey = currentWord.normalizedCandidateKey()
         val canShowTypedLiteral = currentWord.isWordLike()
+        // The offline model has already combined the two context stores with
+        // neural probabilities. Scoring its output again doubles the history bias.
+        val model = if (currentWord.isEmpty()) (preferred + fallback)
+            .filterIsInstance<WordSuggestionCandidate>().filter { it.isModelContinuation }
+        else emptyList()
+        if (model.size >= 3 && context.maxCandidateCount >= 3 &&
+            (preferred + fallback).all { it is WordSuggestionCandidate && it.isModelContinuation }
+        ) {
+            return (listOf(model[1], model[0]) + model.drop(2)).take(context.maxCandidateCount)
+        }
         val rankedSuggestions = rankedCandidates(
             currentWord = currentWord,
             touchEvidence = context.touchEvidence,

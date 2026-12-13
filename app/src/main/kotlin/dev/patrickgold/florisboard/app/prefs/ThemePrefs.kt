@@ -85,6 +85,16 @@ open class ThemePrefs : PreferenceModel() {
         default = ExtensionComponentName("org.florisboard.themes.my", "fluent_dynamic_dark"),
         serializer = ExtensionComponentName.Serializer,
     )
+    val carbonIdleEnter = boolean(key = "theme__carbon_idle_enter", default = false)
+    val carbonIntensity = int(key = "theme__carbon_intensity", default = 93)
+    val carbonUseAccent = boolean(key = "theme__carbon_use_accent", default = false)
+    val carbonLight = boolean(key = "theme__carbon_light", default = false)
+    val carbonReflections = boolean(key = "theme__carbon_reflections", default = true)
+    val carbonColor = custom(
+        key = "theme__carbon_color",
+        default = Color(0xff0a84ff),
+        serializer = ColorPreferenceSerializer,
+    )
     val accentColor = custom(
         key = "theme__accent_color",
         default = Color.Unspecified,

@@ -105,7 +105,7 @@ internal object SwiftKeyModel {
     ): Int {
         val now = System.currentTimeMillis()
         var added = 0
-        for (pattern in patterns) {
+        for ((rank, pattern) in patterns.withIndex()) {
             val key = context(pattern.words) ?: continue
             val next = pattern.words.last()
             if (next in rejected[key].orEmpty()) continue
@@ -113,7 +113,8 @@ internal object SwiftKeyModel {
             val candidates = table.getOrPut(key) { HashMap() }
             if (next in candidates || candidates.size >= maxNext) continue
             candidates[next] = (2 + ln(pattern.weight.toDouble()).roundToInt()).coerceAtMost(24)
-            recency.getOrPut(key) { HashMap() }[next] = now
+            // Break ties from log compression in the original weight order.
+            recency.getOrPut(key) { HashMap() }[next] = now - rank
             added++
         }
         return added

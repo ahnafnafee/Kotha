@@ -85,7 +85,8 @@ internal fun ScheduledBackupPanel(context: Context) {
             return@rememberLauncherForActivityResult
         }
         val previousUri = settings.treeUri
-        if (previousUri.isNotBlank() && previousUri != uri.toString()) {
+        if (previousUri.isNotBlank() && previousUri != uri.toString() &&
+            previousUri != LearningFolder.prefs(context).getString("folder", null)) {
             runCatching {
                 context.contentResolver.releasePersistableUriPermission(
                     previousUri.toUri(),

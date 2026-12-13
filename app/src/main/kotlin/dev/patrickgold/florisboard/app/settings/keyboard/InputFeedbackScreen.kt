@@ -16,6 +16,7 @@
 
 package dev.patrickgold.florisboard.app.settings.keyboard
 
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,8 @@ import dev.patrickgold.florisboard.ime.input.InputFeedbackActivationMode
 import dev.patrickgold.florisboard.ime.input.InputFeedbackSystemSwitches
 import dev.patrickgold.florisboard.ime.input.KeypressSoundClass
 import dev.patrickgold.florisboard.ime.input.KeypressSoundStore
+import dev.patrickgold.florisboard.ime.input.KeypressSoundPack
+import dev.patrickgold.jetpref.datastore.ui.listPrefEntries
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.app.settings.search.DialogSliderPreference
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
@@ -66,6 +69,7 @@ fun InputFeedbackScreen() = FlorisScreen {
     iconSpaceReserved = false
 
     val context = LocalContext.current
+    val feedbackPrefs by FlorisPreferenceStore
     val detailsUnavailable = stringRes(R.string.error__details_unavailable)
     val vibrator = context.systemVibratorOrNull()
     val scope = rememberCoroutineScope()
@@ -104,6 +108,7 @@ fun InputFeedbackScreen() = FlorisScreen {
                     KeypressSoundStore.import(context, soundClass, uri)
                 }
             }.onSuccess {
+                feedbackPrefs.inputFeedback.audioSoundPack.set(KeypressSoundPack.CUSTOM)
                 selectedSoundClasses = KeypressSoundStore.available(context)
                 context.showLongToast(R.string.pref__input_feedback__custom_sounds__imported)
             }.onFailure { error ->
@@ -160,6 +165,17 @@ fun InputFeedbackScreen() = FlorisScreen {
                 stepIncrement = 1,
                 enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
             )
+            ListPreference(
+                listPref = prefs.inputFeedback.audioSoundPack,
+                title = stringRes(R.string.pref__input_feedback__sound_pack__label),
+                entries = listPrefEntries {
+                    entry(key = KeypressSoundPack.CUSTOM, label = stringRes(R.string.pref__input_feedback__sound_pack__custom))
+                    entry(key = KeypressSoundPack.SYSTEM, label = stringRes(R.string.settings__system_default))
+                    for (pack in KeypressSoundPack.entries) {
+                        if (pack.bundled) entry(key = pack, label = pack.title)
+                    }
+                },
+            )
             Preference(
                 title = stringRes(R.string.pref__input_feedback__custom_sounds__standard__label),
                 summary = soundSummary(KeypressSoundClass.STANDARD),
@@ -188,6 +204,7 @@ fun InputFeedbackScreen() = FlorisScreen {
                         withContext(Dispatchers.IO) {
                             KeypressSoundStore.deleteAll(context)
                         }
+                        prefs.inputFeedback.audioSoundPack.set(KeypressSoundPack.SYSTEM)
                         selectedSoundClasses = emptySet()
                         context.showLongToast(R.string.pref__input_feedback__custom_sounds__reset_done)
                     }

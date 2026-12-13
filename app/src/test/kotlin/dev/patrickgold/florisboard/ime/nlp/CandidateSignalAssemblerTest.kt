@@ -45,6 +45,16 @@ class CandidateSignalAssemblerTest : FunSpec({
         )
     }
 
+    test("a learned two-word completion uses both tokens after a single previous word") {
+        val sources = FakeSources(trigram = 0.9)
+        val signals = assemble(
+            sources, textBeforeSelection = "go ", currentWord = "",
+            candidates = listOf(WordSuggestionCandidate(text = "to town", isPersonalContinuation = true)),
+        )
+        sources.trigramCalls shouldBe listOf("go to town en")
+        signals.getValue("to town").contextProbability shouldBe 0.9
+    }
+
     test("context probability is the larger of the weighted word pair and the word triple") {
         val pairWins = assemble(FakeSources(bigram = 0.8, trigram = 0.3)).getValue("the")
         pairWins.contextProbability shouldBe (0.8 * CandidateSignalAssembler.BigramContextWeight plusOrMinus 1e-9)

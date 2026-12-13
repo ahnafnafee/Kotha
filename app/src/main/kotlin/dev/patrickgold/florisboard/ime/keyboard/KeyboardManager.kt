@@ -611,7 +611,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             // The user explicitly chose this candidate (or auto-commit chose it on their
             // behalf). Reinforce its weight in the personal dictionary so it ranks higher
             // next time. Skipped in incognito.
-            learnIfAllowed(candidate.text.toString())
+            if (candidate is dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate &&
+                candidate.isPersonalContinuation && ' ' in candidate.text
+            ) {
+                candidate.text.toString().split(' ').forEach { learnIfAllowed(it) }
+            } else {
+                learnIfAllowed(candidate.text.toString())
+            }
         }
         return committed
     }

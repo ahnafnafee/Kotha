@@ -124,6 +124,44 @@ fun ThemeScreen() = FlorisScreen {
             )
         }
 
+        PreferenceGroup(title = "Carbon key lighting") {
+            SwitchPreference(prefs.theme.carbonLight, title = "Color the pressed key")
+            SwitchPreference(
+                prefs.theme.carbonUseAccent,
+                title = "Use the theme accent color",
+                summary = "Use Carbon orange or the active per-app accent",
+                enabledIf = { prefs.theme.carbonLight isEqualTo true },
+            )
+            ColorPickerPreference(
+                pref = prefs.theme.carbonColor,
+                title = "Pressed key color",
+                defaultValueLabel = "Blue",
+                visibleIf = { prefs.theme.carbonUseAccent isEqualTo false },
+                defaultColors = ColorMappings.colors,
+                showAlphaSlider = false,
+                enableAdvancedLayout = true,
+                enabledIf = { prefs.theme.carbonLight isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.theme.carbonReflections,
+                title = "Reflections",
+                summary = "Reflect illuminated keys on nearby keycaps",
+            )
+            SwitchPreference(
+                prefs.theme.carbonIdleEnter,
+                title = "Reflect Enter while idle",
+                summary = "Keep an orange reflection beside Enter between keypresses",
+                enabledIf = { prefs.theme.carbonReflections isEqualTo true },
+            )
+            dev.patrickgold.florisboard.app.settings.search.DialogSliderPreference(
+                prefs.theme.carbonIntensity,
+                title = "Reflection intensity",
+                valueLabel = { "$it%" },
+                min = 0, max = 100, stepIncrement = 1,
+                enabledIf = { prefs.theme.carbonReflections isEqualTo true },
+            )
+        }
+
         PreferenceGroup(title = stringRes(R.string.pref__theme__group_customization__label)) {
             ColorPickerPreference(
                 pref = prefs.theme.accentColor,

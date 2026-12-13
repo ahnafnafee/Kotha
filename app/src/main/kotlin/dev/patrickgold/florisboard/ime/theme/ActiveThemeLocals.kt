@@ -32,5 +32,13 @@ val LocalActiveThemeName = compositionLocalOf<ExtensionComponentName> {
 @androidx.compose.runtime.Composable
 internal fun isFluentTheme(): Boolean {
     val name = LocalActiveThemeName.current
-    return name.extensionId == "org.florisboard.themes.my" && name.componentId.startsWith("fluent_dynamic_")
+    return (name.extensionId == "org.florisboard.themes.my" && name.componentId.startsWith("fluent_dynamic_")) ||
+        (name.extensionId == "org.florisboard.themes" && name.componentId == "carbon_fluent")
+}
+
+@androidx.compose.runtime.Composable
+internal fun isCarbonTheme(): Boolean {
+    val name = LocalActiveThemeName.current
+    return name.extensionId == "org.florisboard.themes" &&
+        (name.componentId == "carbon" || name.componentId == "carbon_fluent")
 }

@@ -48,7 +48,7 @@ import dev.patrickgold.florisboard.lib.devtools.flogError
  */
 class PersonalTrigramStore private constructor(private val context: Context) {
     companion object {
-        private const val MAX_CONTEXTS = 4000
+        private const val MAX_CONTEXTS = 20480
         private const val MAX_NEXT_PER_CONTEXT = 24
         private const val MAX_REJECTED_CONTEXTS = 4000
         private const val MAX_REJECTIONS_PER_CONTEXT = 24
@@ -364,6 +364,13 @@ class PersonalTrigramStore private constructor(private val context: Context) {
     }
 
     suspend fun predict(prev2: String, prev1: String, locale: FlorisLocale, max: Int): List<String> {
+        return rankedContinuations(prev2, prev1, locale, max).map { it.first }
+    }
+
+    internal suspend fun rankedContinuations(
+        prev2: String, prev1: String, locale: FlorisLocale, max: Int,
+        now: Long = System.currentTimeMillis(),
+    ): List<Pair<String, Double>> {
         if (max <= 0) return emptyList()
         val a = normalize(prev2)
         val b = normalize(prev1)
@@ -381,7 +388,6 @@ class PersonalTrigramStore private constructor(private val context: Context) {
                 rejections[key]?.toMap().orEmpty()
             }
         }.orEmpty()
-        val now = System.currentTimeMillis()
         // Same rule as PersonalBigramStore.predict: count decides, recency orders.
         return snapshot.first.entries
             .asSequence()
@@ -401,7 +407,7 @@ class PersonalTrigramStore private constructor(private val context: Context) {
                 compareByDescending<Pair<Map.Entry<String, Int>, Double>> { it.second }
                     .thenByDescending { it.first.value }
             )
-            .map { it.first.key }
+            .map { it.first.key to it.second }
             .take(max)
             .toList()
     }
@@ -517,6 +523,32 @@ class PersonalTrigramStore private constructor(private val context: Context) {
                 .thenBy { it.prev1 }
                 .thenBy { it.next }
         ).take(maxEntries)
+    }
+
+    internal suspend fun snapshotLocales(): List<String> {
+        ioScope.coroutineContext.job.children.toList().forEach { it.join() }
+        return knownLocaleTags().sorted()
+    }
+
+    /** Keep the live maps under the same locks used by normal learns and flushes. */
+    internal suspend fun withLearningTables(tag: String, action: (LearningTables) -> Int): Int {
+        val changed = loadGuard.withLock {
+            val table = ensureLoadedLocked(tag)
+            val rejected = rejectionCountsByLocale.getValue(tag)
+            synchronized(table) {
+                synchronized(rejected) {
+                    action(LearningTables(
+                        LearningTable(table, lastSeenByLocale.getValue(tag), MAX_CONTEXTS, MAX_NEXT_PER_CONTEXT),
+                        LearningTable(rejected, rejectionLastSeenByLocale.getValue(tag),
+                            MAX_REJECTED_CONTEXTS, MAX_REJECTIONS_PER_CONTEXT),
+                    ))
+                }
+            }
+        }
+        if (changed > 0 || loadStates[tag] == PersonalNgramPersistence.LoadState.WRITE_FAILED) {
+            check(flushAndAwait(tag)) { "Unable to save learned predictions" }
+        }
+        return changed
     }
 
     private fun knownLocaleTags(): Set<String> = buildSet {

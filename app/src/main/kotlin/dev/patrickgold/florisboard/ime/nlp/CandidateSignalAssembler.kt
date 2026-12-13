@@ -209,7 +209,15 @@ internal object CandidateSignalAssembler {
                 val bigramProbability = previousWords.prev1?.let { prev1 ->
                     sources.bigramScore(prev1, candidateText, primaryLocale)
                 } ?: 0.0
-                val trigramProbability = if (previousWords.prev2 != null && previousWords.prev1 != null) {
+                // A two-token continuation completes a trigram with just one prior word.
+                val trigramProbability = if (previousWords.prev1 != null &&
+                    candidate.isPersonalContinuation && ' ' in candidateText
+                ) {
+                    sources.trigramScore(
+                        previousWords.prev1, candidateText.substringBefore(' '),
+                        candidateText.substringAfter(' '), primaryLocale,
+                    )
+                } else if (previousWords.prev2 != null && previousWords.prev1 != null) {
                     sources.trigramScore(previousWords.prev2, previousWords.prev1, candidateText, primaryLocale)
                 } else {
                     0.0

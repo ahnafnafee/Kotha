@@ -400,7 +400,7 @@ class PersonalDictionaryImportBatchTest : FunSpec({
  * never calls them; if a regression starts using one we want the test
  * suite to flag it instead of silently passing.
  */
-private class FakeUserDictionaryDao : UserDictionaryDao {
+internal class FakeUserDictionaryDao : UserDictionaryDao {
     private val rows = mutableListOf<UserDictionaryEntry>()
     var nextId = 1L
         private set

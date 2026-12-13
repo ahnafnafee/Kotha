@@ -258,6 +258,20 @@ class DictionaryImporterTest : FunSpec({
         shouldThrow<DictionaryImportException> { SwiftKeyModel.decode(data, dictionary) }
     }
 
+    test("import keeps stronger phrases ahead when compressed counts tie") {
+        val table = mutableMapOf<String, MutableMap<String, Int>>()
+        val times = mutableMapOf<String, MutableMap<String, Long>>()
+        val patterns = listOf(
+            SwiftKeyModel.Pattern(listOf("go", "to", "town"), 105),
+            SwiftKeyModel.Pattern(listOf("go", "to", "school"), 101),
+        )
+        SwiftKeyModel.seed(patterns, table, times, emptyMap(), 4, 4) { "go to" } shouldBe 2
+        val counts = table.getValue("go to")
+        counts["town"] shouldBe counts["school"]
+        val stamps = times.getValue("go to")
+        (stamps.getValue("town") > stamps.getValue("school")) shouldBe true
+    }
+
     test("prediction import respects existing data, rejections and capacity on retry") {
         val table = mutableMapOf<String, MutableMap<String, Int>>("one" to mutableMapOf("old" to 4))
         val times = mutableMapOf<String, MutableMap<String, Long>>()

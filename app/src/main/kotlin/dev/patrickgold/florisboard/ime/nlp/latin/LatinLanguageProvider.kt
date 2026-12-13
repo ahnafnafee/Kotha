@@ -346,6 +346,37 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 secondPreviousWord = prev2Word,
             )
         }
+        val locale = subtype.primaryLocale
+        if (prevWord != null && locale.languageTag().equals("en-US", ignoreCase = true) && maxCandidateCount >= 3) {
+            val history = (1..8).mapNotNull { previousWordOf(before, it) }.asReversed()
+            val forecast = OfflineEnglishModel.predict(appContext, history)
+            if (forecast != null) {
+                val pairs = bigramStore.rankedContinuations(prevWord, locale, 8)
+                val triples = prev2Word?.let {
+                    trigramStore.rankedContinuations(it, prevWord, locale, 8)
+                }.orEmpty()
+                val choices = OfflineContinuations.combine(forecast, pairs, triples) { first ->
+                    trigramStore.rankedContinuations(prevWord, first, locale, 1).firstOrNull()
+                }
+                return choices.filter { choice ->
+                    val first = choice.substringBefore(' ')
+                    bigramStore.rejectionPenalty(prevWord, first, locale) == 0.0 &&
+                        (prev2Word == null || trigramStore.rejectionPenalty(prev2Word, prevWord, first, locale) == 0.0) &&
+                        (' ' !in choice || trigramStore.rejectionPenalty(prevWord, first, choice.substringAfter(' '), locale) == 0.0)
+                }.take(maxCandidateCount).mapIndexed { i, word ->
+                    WordSuggestionCandidate(
+                        text = applySentenceCase(word, before),
+                        confidence = 0.90 / (i + 1),
+                        isEligibleForAutoCommit = false,
+                        isEligibleForUserRemoval = true,
+                        sourceProvider = this@LatinLanguageProvider,
+                        nextWordContext = nextWordContext,
+                        isPersonalContinuation = ' ' in word || (pairs + triples).any { it.first.equals(word, true) },
+                        isModelContinuation = true,
+                    )
+                }
+            }
+        }
         // Tier 0: trained trigrams for the (prev2, prev1) context — sharpest predictions.
         val trigramHits = if (prevWord != null && prev2Word != null) {
             trigramStore.predict(prev2Word, prevWord, subtype.primaryLocale, maxCandidateCount)
@@ -358,6 +389,19 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         } else {
             emptyList()
         }
+        // Look ahead only along likely next words. Keep a stronger two-word
+        // context intact and use the same rejection and expiry rules as single words.
+        val phrase = if (prevWord != null && trigramHits.isEmpty() && maxCandidateCount >= 2) {
+            val now = System.currentTimeMillis()
+            bigramHits.take(4).mapNotNull { first ->
+                val (second, score) = trigramStore.rankedContinuations(
+                    prevWord, first, subtype.primaryLocale, 1, now,
+                ).firstOrNull() ?: return@mapNotNull null
+                Triple(first, second, score)
+            }.maxByOrNull { it.third }?.let { (first, second) ->
+                "$first ${applySentenceCase(second, first)}"
+            }
+        } else null
         val seen = HashSet<String>(maxCandidateCount * 3)
         val merged = ArrayList<Pair<String, Double>>(maxCandidateCount)
         suspend fun adjustedConfidence(word: String, confidence: Double): Double {
@@ -379,6 +423,12 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             if (seen.add(word.lowercase())) {
                 addMerged(word, 0.80 - 0.05 * index)
             }
+        }
+        if (phrase != null) {
+            val first = phrase.substringBefore(' ')
+            seen.add(first.lowercase())
+            merged.add(phrase to 0.95)
+            addMerged(first, 0.85)
         }
         bigramHits.forEachIndexed { index, word ->
             if (seen.add(word.lowercase())) {
@@ -419,7 +469,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 isEligibleForUserRemoval = nextWordContext != null,
                 sourceProvider = this@LatinLanguageProvider,
                 nextWordContext = nextWordContext,
-                isPersonalContinuation = word in trigramHits || word in bigramHits,
+                isPersonalContinuation = word == phrase || word in trigramHits || word in bigramHits,
             )
         }
     }
@@ -460,6 +510,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val nextWordContext = (candidate as? WordSuggestionCandidate)?.nextWordContext
         if (nextWordContext != null) {
             return withContext(Dispatchers.IO) {
+                if (candidate.isPersonalContinuation && ' ' in word) {
+                    return@withContext PersonalTrigramStore.get(appContext).rejectContinuationAndAwait(
+                        nextWordContext.previousWord, word.substringBefore(' '), word.substringAfter(' '), locale,
+                    )
+                }
                 val rejectedBigram = PersonalBigramStore.get(appContext).rejectContinuationAndAwait(
                     prevWord = nextWordContext.previousWord,
                     currWord = word,
