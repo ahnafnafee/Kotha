@@ -39,3 +39,7 @@
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
 -dontwarn javax.annotation.concurrent.**
+
+# ONNX Runtime constructs outputs through JNI. R8 otherwise removes the
+# TensorInfo(long[], String[], int) constructor and aborts next-word inference.
+-keep class ai.onnxruntime.** { *; }
