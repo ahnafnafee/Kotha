@@ -50,7 +50,9 @@ class BramsPalette private constructor(private val tokens: JsonObject, private v
                 Cap(shades[0], shades[1], shades[2], shades[3])
             }
             require(caps.size == 30)
-            return BramsPalette(data.getValue("tokens").jsonObject, caps)
+            // The letter slots were sampled from a photo, so a few (a, z) carry a color cast; letters share one cap.
+            val letterCap = caps.take(26).groupingBy { it }.eachCount().maxBy { it.value }.key
+            return BramsPalette(data.getValue("tokens").jsonObject, List(26) { letterCap } + caps.drop(26))
         }
     }
 }
