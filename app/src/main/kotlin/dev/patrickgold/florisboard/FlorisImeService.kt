@@ -805,7 +805,9 @@ class FlorisImeService : LifecycleInputMethodService() {
             configurationKeyboard = config.keyboard,
             hardKeyboardHidden = config.hardKeyboardHidden,
             frameworkWouldShowInputView = super.onEvaluateInputViewShown(),
-            showOnScreenKeyboardPref = prefs.physicalKeyboard.showOnScreenKeyboard.get(),
+            // Android's "Show on-screen keyboard" system toggle means the same as our own preference.
+            showOnScreenKeyboardPref = prefs.physicalKeyboard.showOnScreenKeyboard.get() ||
+                android.provider.Settings.Secure.getInt(contentResolver, "show_ime_with_hard_keyboard", 0) == 1,
             showSmartbarOnlyPref = prefs.physicalKeyboard.showSmartbarOnly.get(),
             detectedHardwareKeyboards = detectedHardwareKeyboardOptions(),
         )
