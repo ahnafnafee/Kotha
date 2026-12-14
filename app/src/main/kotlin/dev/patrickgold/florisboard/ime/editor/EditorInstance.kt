@@ -488,7 +488,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
     }
 
-    fun commitCompletion(candidate: SuggestionCandidate): Boolean {
+    /**
+     * Commits [candidate] over the word being typed. [spaceAfter] is false when a key commits it on the way to
+     * typing its own character: that key supplies what follows the word.
+     */
+    fun commitCompletion(candidate: SuggestionCandidate, spaceAfter: Boolean = true): Boolean {
         typingEdit = null
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
@@ -500,7 +504,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         if (activeState.keyVariation == KeyVariation.PASSWORD) return false
         val content = activeContent
         val selectedTextSuggestion = candidate.isTextSuggestionSelected
-        val spaced = shouldSpaceAfterCompletion(candidate, text)
+        val spaced = spaceAfter && shouldSpaceAfterCompletion(candidate, text)
         val result = commitCompletionText(candidate, text, selectedTextSuggestion, if (spaced) SPACE else "")
         // The space is an auto-space, so punctuation typed next lands against the word.
         if (result && spaced) autoSpace.setActive()
@@ -542,17 +546,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         } else {
             val isPhantomSpaceActive = phantomSpace.determine(text)
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
-            return if (isPhantomSpaceActive) {
-                commitTextInternal(
-                    text = "$SPACE$text",
-                    selectedTextSuggestion = selectedTextSuggestion,
-                )
-            } else {
-                commitTextInternal(
-                    text = text,
-                    selectedTextSuggestion = selectedTextSuggestion,
-                )
-            }.also {
+            // Every pick ends the same way, so a next-word pick also leaves its space behind.
+            return commitTextInternal(
+                text = (if (isPhantomSpaceActive) SPACE else "") + text + suffix,
+                selectedTextSuggestion = selectedTextSuggestion,
+            ).also {
                 // handled in finalizeComposingText if content.composing.isValid
                 updateLastCommitPosition()
             }

@@ -581,7 +581,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
-    fun commitCandidate(candidate: SuggestionCandidate): Boolean {
+    fun commitCandidate(candidate: SuggestionCandidate, spaceAfter: Boolean = true): Boolean {
         if (candidate is LearnedWordForgetSuggestionCandidate) {
             forgetLearnedWord(candidate)
             return true
@@ -597,7 +597,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         val committed = when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
-            else -> editorInstance.commitCompletion(candidate).also { if (it) nlpManager.dismissClipboardSuggestion() }
+            else -> editorInstance.commitCompletion(candidate, spaceAfter)
+                .also { if (it) nlpManager.dismissClipboardSuggestion() }
         }
         val sourceProvider = candidate.sourceProvider
         if (CandidateCommitSideEffectPolicy.shouldNotifyAcceptedProvider(
@@ -631,7 +632,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 } else {
                     text.split(' ').forEach { learnIfAllowed(BengaliPhonetic.romanize(it)) }
                 }
-            } else if (word?.isPersonalContinuation == true && ' ' in text) {
+            } else if (' ' in text) {
+                // A candidate of several words ("don't know", "hello world") teaches each of them.
                 text.split(' ').forEach { learnIfAllowed(it) }
             } else {
                 learnIfAllowed(text)
@@ -676,7 +678,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     /** Returns whether the candidate was committed (and so learned by [commitCandidate]). */
     private fun commitAutoCommitCandidate(candidate: SuggestionCandidate): Boolean {
         val contentBeforeCommit = editorInstance.activeContent
-        val committed = commitCandidate(candidate)
+        // Every caller types the key that triggered this next, so the pick's own space would be a second one.
+        val committed = commitCandidate(candidate, spaceAfter = false)
         if (committed) {
             nlpManager.rememberAcceptedAutoCommit(contentBeforeCommit, candidate)
         }
