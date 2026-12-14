@@ -67,6 +67,14 @@ internal object EditorInputBehaviorPolicy {
      * True when [text] is punctuation typed after "word " that should attach to the word, as in
      * "word ," becoming "word, ". A colon is left alone so ":)" can still follow a space.
      */
+    /**
+     * A space typed right after the one the keyboard added itself (behind a mark or a picked word) is that
+     * same space, not a second one.
+     */
+    fun shouldAbsorbSpace(text: String, textBeforeCursor: String, isCursorAfterAutoSpace: Boolean): Boolean {
+        return text == " " && isCursorAfterAutoSpace && textBeforeCursor.endsWith(' ')
+    }
+
     fun shouldPullPunctuationBack(
         text: String,
         textBeforeCursor: String,

@@ -412,6 +412,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             insertSpaceBeforeChar = isInsertAutoSpaceBeforeChar || isPhantomSpaceActive || isMixedScriptSpaceBeforeChar,
             insertSpaceAfterChar = isInsertAutoSpaceAfterChar,
         )
+        if (result && isInsertAutoSpaceAfterChar) autoSpace.markCursor(activeContent.selection.start)
 
         if (result && normal && char == "." && isInsertAutoSpaceAfterChar && !isDeletePreviousSpace &&
             content.textBeforeSelection.lastOrNull()?.isLetterOrDigit() == true) {
@@ -443,9 +444,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     override fun commitText(text: String): Boolean {
         if (typingEdit?.boundary != text) typingEdit = null
         pendingDot = null
+        val content = activeContent
+        val absorbed = EditorInputBehaviorPolicy.shouldAbsorbSpace(
+            text = text,
+            textBeforeCursor = content.getTextBeforeCursor(1),
+            isCursorAfterAutoSpace = content.selection.isCursorMode && content.selection.start == autoSpace.cursor,
+        )
         val isPhantomSpaceActive = phantomSpace.determine(text)
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        if (absorbed) return true
         return if (isPhantomSpaceActive || shouldInsertMixedScriptSpaceBefore(text)) {
             super.commitText("$SPACE$text")
         } else {
@@ -507,7 +515,10 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val spaced = spaceAfter && shouldSpaceAfterCompletion(candidate, text)
         val result = commitCompletionText(candidate, text, selectedTextSuggestion, if (spaced) SPACE else "")
         // The space is an auto-space, so punctuation typed next lands against the word.
-        if (result && spaced) autoSpace.setActive()
+        if (result && spaced) {
+            autoSpace.setActive()
+            autoSpace.markCursor(activeContent.selection.start)
+        }
         return result
     }
 
@@ -1063,6 +1074,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
 
         private val state = AtomicInteger(0)
 
+        /**
+         * Where the cursor was left by the space the keyboard added, or -1. An edit clears it; a cursor report
+         * doesn't, because the reports of two quick edits both arrive after the second one.
+         */
+        @Volatile
+        var cursor = -1
+            private set
+
         val isActive: Boolean
             get() = state.get() and F_IS_ACTIVE != 0
 
@@ -1071,10 +1090,18 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
 
         fun setActive(stayActiveNextUpdate: Boolean = true) {
             state.set(F_IS_ACTIVE or (if (stayActiveNextUpdate) F_STAY_ACTIVE_NEXT_UPDATE else 0))
+            cursor = -1
+        }
+
+        // shortcut: a cursor moved away and put back on the same spot still counts as after the space; clear
+        // this on an unexpected cursor report if that ever shows up.
+        fun markCursor(position: Int) {
+            cursor = position
         }
 
         fun setInactive() {
             state.set(0)
+            cursor = -1
         }
 
         fun setInactiveFromUpdate() {

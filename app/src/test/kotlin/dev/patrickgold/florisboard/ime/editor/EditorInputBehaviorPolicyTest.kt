@@ -31,6 +31,35 @@ class EditorInputBehaviorPolicyTest : FunSpec({
         symbolsTerminatingSentence = ".?!",
     )
 
+    test("a space typed after the keyboard's own space is absorbed") {
+        fun absorb(text: String, before: String, auto: Boolean = true) =
+            EditorInputBehaviorPolicy.shouldAbsorbSpace(text, before, isCursorAfterAutoSpace = auto)
+        absorb(" ", " ") shouldBe true
+        // A space the user typed, or one already followed by something else, is left alone.
+        absorb(" ", " ", auto = false) shouldBe false
+        absorb(" ", ",") shouldBe false
+        absorb(" ", "") shouldBe false
+        absorb("a", " ") shouldBe false
+        absorb("  ", " ") shouldBe false
+    }
+
+    test("the keyboard's own space is remembered by position until the next edit") {
+        val autoSpace = EditorInstance.AutoSpaceState()
+        autoSpace.cursor shouldBe -1
+        autoSpace.setActive()
+        autoSpace.markCursor(9)
+        // Two edits in a row report their cursors late: neither report forgets the position.
+        autoSpace.setInactiveFromUpdate()
+        autoSpace.setInactiveFromUpdate()
+        autoSpace.isActive shouldBe false
+        autoSpace.cursor shouldBe 9
+        autoSpace.setInactive()
+        autoSpace.cursor shouldBe -1
+        autoSpace.markCursor(4)
+        autoSpace.setActive()
+        autoSpace.cursor shouldBe -1
+    }
+
     test("punctuation after a word and a space attaches to the word") {
         fun pull(text: String, before: String, enabled: Boolean = true) =
             EditorInputBehaviorPolicy.shouldPullPunctuationBack(text, before, enabled, false, true)
