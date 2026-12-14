@@ -10,9 +10,10 @@
 # Audited 2026-09-05 against Compose BOM 2026.08.00 (compose-ui 1.12.0), where
 # SuspendingPointerInputModifierNodeImpl.update only resets the handler when a
 # key or the handler's class changes, so a recomposed capturing lambda keeps its
-# original captures. Two sites failed that audit and were keyed instead of
-# allowlisted: the emoji key now uses pointerInput(base) and the candidate chip
-# pointerInput(longPressDelay).
+# original captures. One site failed that audit and was keyed instead of
+# allowlisted: the emoji key now uses pointerInput(base). The candidate chip
+# must not be keyed on what it shows (a key change cancels the press in flight
+# and loses the tap), so it reads every capture through rememberUpdatedState.
 
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/clipboard/ClipboardInputLayout.kt | .pointerInput(Unit) { | verdict=scoped-node; rationale=Popup item gesture; popupItem state is keyed on filteredHistory and a key change nulls it, disposing this node in the same frame
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/clipboard/ClipboardInputLayout.kt | .pointerInput(Unit) { | verdict=stable-capture; rationale=Clear-all-history dialog scrim writes through a keyless remembered MutableState whose object never changes
@@ -26,6 +27,7 @@ app/src/main/kotlin/dev/patrickgold/florisboard/ime/media/emoji/EmojiPaletteView
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/media/emoji/EmojiPaletteView.kt | .pointerInput(Unit) { detectTapGestures { onAddTag() } } | verdict=scoped-node; rationale=Add-tag chip inside the emoji popup; the node is created on popup open and disposed on close
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/media/sticker/StickerPaletteView.kt | .pointerInput(Unit) { | verdict=stable-capture; rationale=Search field clear button assigns through a keyless remembered state; node is scoped to a non-blank query
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/sheet/BottomSheetHostUi.kt | }.pointerInput(Unit) { | verdict=scoped-node; rationale=Scrim dismiss; onHide closes over a KeyboardState snapshot but the modifier is applied through conditional(isShowing), so the node is built in the same recomposition that opened the sheet
+app/src/main/kotlin/dev/patrickgold/florisboard/ime/smartbar/CandidatesRow.kt | .pointerInput(Unit) { | verdict=stable-capture; rationale=Candidate chip press; the candidate, both callbacks and the long-press delay are read through rememberUpdatedState holders, and the pressed flag is a keyless remembered state
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/smartbar/quickaction/QuickActionsEditorPanel.kt | .pointerInput(Unit) { | verdict=stable-capture; rationale=Drag-and-drop reorder; every handler reads through keyless remembered state objects and SnapshotStateLists, and the arrangement is deliberately fetched once and not observed
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/window/ImeWindow.kt | .pointerInput(Unit) { | verdict=stable-capture; rationale=Floating-mode onboarding dismiss calls through the LocalWindowController, which is provided once per IME window
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/window/ImeWindowEditorHandles.kt | .pointerInput(Unit) { | verdict=no-capture; rationale=Consumes every pointer event so the editor overlay swallows input; reads nothing from the enclosing scope

@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
@@ -137,6 +139,30 @@ class CandidateTextShrinkToFitTest {
         assertEquals(address, picked)
     }
 
+    @Test
+    fun longPressNothingHandlesStillPicksTheWord() {
+        var picked = ""
+        showStrip(words("one", "two", "three")) { picked = it }
+        composeRule.onNodeWithText("two", useUnmergedTree = true).performTouchInput { longClick(durationMillis = 900) }
+        composeRule.waitForIdle()
+        assertEquals("two", picked)
+    }
+
+    @Test
+    fun labelChangeUnderTheFingerKeepsThePressedWord() {
+        val items = androidx.compose.runtime.mutableStateListOf<SuggestionCandidate>()
+        items.addAll(words("one", "two", "three"))
+        var picked = ""
+        showStrip(items) { picked = it }
+        val at = composeRule.onNodeWithText("two", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        composeRule.onRoot().performTouchInput { down(at) }
+        composeRule.runOnIdle { items[1] = WordSuggestionCandidate("other") }
+        composeRule.waitForIdle()
+        composeRule.onRoot().performTouchInput { up() }
+        composeRule.waitForIdle()
+        assertEquals("two", picked)
+    }
+
     private fun showStrip(candidates: List<SuggestionCandidate>, onTap: (String) -> Unit = {}) {
         composeRule.setContent {
             val live = candidates.toList()
@@ -153,7 +179,7 @@ class CandidateTextShrinkToFitTest {
                                 candidates = live,
                                 displayMode = CandidatesDisplayMode.CLASSIC,
                                 longPressDelay = 500L,
-                                onCandidateClick = { onTap(live[it].text.toString()) },
+                                onCandidateClick = { onTap(it.text.toString()) },
                                 onCandidateLongPress = { false },
                                 modifier = Modifier.fillMaxSize(),
                             )

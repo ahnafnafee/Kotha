@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -171,29 +170,20 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
             candidates = candidates,
             displayMode = displayMode,
             longPressDelay = longPressDelay.toLong(),
-            onCandidateClick = { n ->
-                // Can't use candidate directly. The live list can also shrink
-                // between the rendered frame and the tap (suggestions reroll on
-                // every content change), so a stale slot index must be a no-op,
-                // not an IndexOutOfBoundsException inside a click handler.
-                candidates.getOrNull(n)?.let { live ->
-                    if (password && candidates === starterWords) {
-                        if (editor.activeInfo === info) {
-                            FlorisImeService.currentInputConnection()?.commitText(live.text, 1)
-                        }
-                    } else if (!password && editor.activeInfo === info) {
-                        keyboardManager.commitCandidate(live)
-                    }
+            onCandidateClick = { candidate ->
+                // The gate reads the field the tap lands in. Comparing against the field this row last drew
+                // for dropped taps in apps that restart input between the frame and the tap.
+                val passwordNow = EditorCompatibilityPolicy.snapshot(editor.activeInfo).keyVariation ==
+                    KeyVariation.PASSWORD
+                if (!passwordNow) {
+                    keyboardManager.commitCandidate(candidate)
+                } else if (starterWords.any { it === candidate }) {
+                    FlorisImeService.currentInputConnection()?.commitText(candidate.text, 1)
                 }
             },
-            onCandidateLongPress = { n ->
-                // Can't use candidate directly â€” capture the live candidate at
-                // gesture time so the confirm prompt operates on what the user
-                // actually saw, even if the strip rerolls before they confirm.
-                // Guard the index: the list may have shrunk since render.
-                val candidateItem = candidates.getOrNull(n)
-                if (candidateItem != null && candidateItem.isEligibleForUserRemoval) {
-                    pendingRemoval = candidateItem
+            onCandidateLongPress = { candidate ->
+                if (candidate.isEligibleForUserRemoval) {
+                    pendingRemoval = candidate
                     true
                 } else {
                     false
@@ -300,8 +290,8 @@ internal fun CandidateStripContent(
     candidates: List<SuggestionCandidate>,
     displayMode: CandidatesDisplayMode,
     longPressDelay: Long,
-    onCandidateClick: (Int) -> Unit,
-    onCandidateLongPress: (Int) -> Boolean,
+    onCandidateClick: (SuggestionCandidate) -> Unit,
+    onCandidateLongPress: (SuggestionCandidate) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val fluent = isFluentTheme()
@@ -361,8 +351,8 @@ internal fun CandidateStripContent(
                     index = n,
                     count = visibleCandidates.size,
                     displayMode = displayMode,
-                    onClick = { onCandidateClick(n) },
-                    onLongPress = { onCandidateLongPress(n) },
+                    onClick = onCandidateClick,
+                    onLongPress = onCandidateLongPress,
                     longPressDelay = longPressDelay,
                 )
             }
@@ -441,13 +431,15 @@ private fun CandidateItem(
     count: Int,
     displayMode: CandidatesDisplayMode,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = { },
-    onLongPress: () -> Boolean = { false },
+    onClick: (SuggestionCandidate) -> Unit = { },
+    onLongPress: (SuggestionCandidate) -> Boolean = { false },
     longPressDelay: Long,
 ) = with(LocalDensity.current) {
+    val latestCandidate by rememberUpdatedState(candidate)
     val latestClick by rememberUpdatedState(onClick)
     val latestHold by rememberUpdatedState(onLongPress)
-    var isPressed by remember(candidate.text) { mutableStateOf(false) }
+    val latestDelay by rememberUpdatedState(longPressDelay)
+    var isPressed by remember { mutableStateOf(false) }
 
     val elementName = if (candidate is ClipboardSuggestionCandidate) {
         FlorisImeUi.SmartbarCandidateClip
@@ -492,38 +484,36 @@ private fun CandidateItem(
                     customActions = listOf(
                         CustomAccessibilityAction(
                             label = removeActionLabel,
-                            action = { onLongPress() },
+                            action = { onLongPress(candidate) },
                         ),
                     )
                 }
             }
-            // Keyed on the delay so a changed preference restarts the block.
-            // pointerInput keeps its lambda while the key is unchanged, and the
-            // timeout below is a plain Long captured when it first composed.
-            .pointerInput(longPressDelay, candidate.text) {
+            // One gesture block for the life of the slot. Suggestions refresh while a finger is down, and a
+            // key that follows the label would cancel that press and lose the tap.
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    // The word under the finger when it landed is the one the user chose.
+                    val pressed = latestCandidate
                     isPressed = true
                     FlorisImeService.inputFeedbackController()?.keyPress()
                     if (down.pressed != down.previousPressed) down.consume()
-                    var upOrCancel: PointerInputChange? = null
-                    try {
-                        upOrCancel = withTimeout(longPressDelay) {
-                            waitForUpOrCancellation()
-                        }
-                        upOrCancel?.let { if (it.pressed != it.previousPressed) it.consume() }
+                    var held = false
+                    val up = try {
+                        withTimeout(latestDelay) { waitForUpOrCancellation() }
                     } catch (_: PointerEventTimeoutCancellationException) {
-                        if (latestHold()) {
+                        held = latestHold(pressed)
+                        if (held) {
                             FlorisImeService.inputFeedbackController()?.keyLongPress()
-                            upOrCancel = null
                             isPressed = false
                         }
-                        waitForUpOrCancellation()?.let { if (it.pressed != it.previousPressed) it.consume() }
+                        waitForUpOrCancellation()
                     }
-                    if (upOrCancel != null) {
-                        latestClick()
-                    }
+                    up?.let { if (it.pressed != it.previousPressed) it.consume() }
                     isPressed = false
+                    // A long press that nothing handled is still a tap.
+                    if (up != null && !held) latestClick(pressed)
                 }
             },
         verticalAlignment = Alignment.CenterVertically,
