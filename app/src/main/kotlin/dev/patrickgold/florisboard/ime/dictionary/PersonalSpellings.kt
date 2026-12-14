@@ -46,10 +46,14 @@ internal class PersonalSpellings(words: Sequence<String>) {
         }
     }
 
-    private fun priority(word: String) = when {
-        word.all { it.isUpperCase() } -> 0
-        word.drop(1).any { it.isUpperCase() } -> 2
-        else -> 1
+    /** Case is read from the letters: the apostrophe in "DON'T" must not make it a mixed-case brand. */
+    private fun priority(word: String): Int {
+        val letters = word.filter { it.isLetter() }
+        return when {
+            letters.all { it.isUpperCase() } -> 0
+            letters.drop(1).any { it.isUpperCase() } -> 2
+            else -> 1
+        }
     }
 
     fun forget(word: String) {

@@ -49,7 +49,6 @@ private const val FLORIS_USER_DICTIONARY_SOURCE_PRIORITY = 0
 private const val SYSTEM_USER_DICTIONARY_SOURCE_PRIORITY = 1
 private const val SHORTCUT_MATCH_PRIORITY = 0
 private const val PREFIX_MATCH_PRIORITY = 1
-private const val CONTAINS_MATCH_PRIORITY = 2
 internal const val DICTIONARY_ROOM_SYNC_TIMEOUT_MS = 150L
 
 /**
@@ -1023,17 +1022,17 @@ class DictionaryManager private constructor(context: Context) {
                 matchPriority = SHORTCUT_MATCH_PRIORITY,
             )
         }
-        val wordCandidates = query(query, locale).map { entry ->
-            UserDictionaryCandidate(
-                entry = entry,
-                sourcePriority = sourcePriority,
-                matchPriority = if (entry.word.startsWith(query, ignoreCase = true)) {
-                    PREFIX_MATCH_PRIORITY
-                } else {
-                    CONTAINS_MATCH_PRIORITY
-                },
-            )
-        }
+        // The DAO matches anywhere in the word. Only a word the typed letters begin is a suggestion for
+        // them: a match in the middle offered "useddont" for "dont".
+        val wordCandidates = query(query, locale)
+            .filter { entry -> entry.word.startsWith(query, ignoreCase = true) }
+            .map { entry ->
+                UserDictionaryCandidate(
+                    entry = entry,
+                    sourcePriority = sourcePriority,
+                    matchPriority = PREFIX_MATCH_PRIORITY,
+                )
+            }
         return shortcutCandidates + wordCandidates
     }
 

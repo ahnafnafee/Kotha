@@ -127,6 +127,31 @@ internal class ContextModel private constructor(private val buffer: ByteBuffer) 
     }
 
     /**
+     * The word most often seen after [prev1] when its score there is at least [minScore], or null. One pass over
+     * the pairs stored for [prev1].
+     */
+    fun likeliestAfter(prev1: String, minScore: Double = 0.05): String? {
+        val prev1Id = idOf(prev1) ?: return null
+        val from = buffer.getInt(bigramOffsetsStart + prev1Id * Int.SIZE_BYTES)
+        val to = buffer.getInt(bigramOffsetsStart + (prev1Id + 1) * Int.SIZE_BYTES)
+        var best = -1
+        var bestQuantized = Int.MAX_VALUE
+        for (index in from until to) {
+            // A lower stored value is a higher score.
+            val quantized = buffer.get(bigramScoreStart + index).toInt() and 0xFF
+            if (quantized < bestQuantized) {
+                bestQuantized = quantized
+                best = index
+            }
+        }
+        if (best < 0 || decode(bestQuantized.toByte()) < minScore) return null
+        val wordId = buffer.getShort(bigramNextStart + best * Short.SIZE_BYTES).toInt() and 0xFFFF
+        val start = buffer.getInt(wordOffsetsStart + (wordId - 1) * Int.SIZE_BYTES)
+        val length = buffer.getInt(wordOffsetsStart + wordId * Int.SIZE_BYTES) - 1 - start
+        return String(ByteArray(length) { buffer.get(wordBytesStart + start + it) }, Charsets.UTF_8)
+    }
+
+    /**
      * The vocabulary id of [word], lowercased the way the training text was, or null when it isn't there. Training
      * words never start or end with an apostrophe or hyphen, so those are trimmed: the word before 'quoted' text
      * or a dangling "pre-" still finds its id.

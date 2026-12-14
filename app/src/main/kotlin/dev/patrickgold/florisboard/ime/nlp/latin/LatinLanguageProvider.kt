@@ -215,6 +215,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 contextFit = contextFit(languageCode, content, currentWord),
                 region = subtype.primaryLocale.country,
                 personalContinuations = personalContinuations(subtype.primaryLocale, content, currentWord, isPrivateSession),
+                pairFit = pairFit(languageCode),
             ).map { candidate ->
                 WordSuggestionCandidate(
                     text = candidate.text,
@@ -239,6 +240,12 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val previous = TypingContextExtractor.previousWordsBeforeCurrentWord(content.textBeforeSelection, currentWord)
         val prev1 = previous.prev1 ?: return null
         return { word -> model.contextProbability(previous.prev2, prev1, word) }
+    }
+
+    /** How well a second word follows a first one by [languageCode]'s bundled context model, or null without one. */
+    private suspend fun pairFit(languageCode: String): ((String, String) -> Double?)? {
+        val model = ContextModelStore.modelFor(appContext, languageCode) ?: return null
+        return { first, second -> model.contextProbability(null, first, second) }
     }
 
     /**
@@ -294,6 +301,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 contextFit = contextFit(langCode, content, rawWord),
                 region = locale.country,
                 personalContinuations = personalContinuations(locale, content, rawWord, isPrivateSession),
+                pairFit = pairFit(langCode),
             )
             PerLocale(
                 recognised = dict.contains(normalized) || overlay.containsKey(normalized),
@@ -1069,6 +1077,38 @@ internal data class LatinDictionarySnapshot(
             .toList()
     }
 
+    /** Each word spelled with an apostrophe beside its letters alone ("dont" for "don't"), sorted by the letters. */
+    private val apostropheWords: List<Pair<String, String>> by lazy {
+        frequencies.keys.asSequence()
+            .filter { '\'' in it }
+            .map { it.replace("'", "") to it }
+            .filter { (letters, _) -> letters.isNotEmpty() }
+            .sortedWith(compareBy({ it.first }, { it.second }))
+            .toList()
+    }
+
+    /**
+     * The words with an apostrophe whose letters start with [letters] and add at most [maxExtraLetters] to them:
+     * "dont" finds "don't", "they" finds "they're".
+     */
+    fun apostropheForms(letters: String, maxExtraLetters: Int): List<String> {
+        if (letters.isEmpty()) return emptyList()
+        val maxLength = letters.length + maxExtraLetters
+        var low = 0
+        var high = apostropheWords.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (apostropheWords[mid].first < letters) low = mid + 1 else high = mid
+        }
+        val forms = ArrayList<String>()
+        while (low < apostropheWords.size && apostropheWords[low].first.startsWith(letters)) {
+            // Two typed letters begin thousands of possessives; only the few this short are ever offered.
+            if (apostropheWords[low].first.length <= maxLength) forms.add(apostropheWords[low].second)
+            low++
+        }
+        return forms
+    }
+
     fun topByFrequency(n: Int): List<String> {
         if (n <= 0 || !isLoaded) return emptyList()
         return topByFrequencyCache.take(n)
@@ -1185,6 +1225,38 @@ internal object LatinDictionarySuggester {
 
     private const val MaxRealWordCorrections = 2
 
+    /** An apostrophe form rarer than this isn't offered for its bare letters: "cats" doesn't bring up "cat's". */
+    private const val ApostropheFormMinFrequency = 0.65
+
+    /** A form the typed letters only begin ("they" for "they're") is offered when it's one of the common ones. */
+    private const val ApostropheCompletionMinFrequency = 0.78
+    private const val MaxApostropheCompletionLetters = 2
+    private const val MaxApostropheForms = 3
+
+    /** A possessive this much rarer than the plural spelled with the same letters is no offer: "day's" for "days". */
+    private const val PossessiveMaxGapBelowPlural = 0.05
+
+    /**
+     * Candidates that only keep the strip following an unknown word (a missing space, a distant match) stay below
+     * the lowest confidence space can commit, so they're offers and the typed word holds the middle.
+     */
+    internal const val TentativeMaxConfidence = 0.45
+    private const val MinSplitWordLength = 4
+    private const val SplitPartMinFrequency = 0.55
+    private const val ShortSplitPartMinFrequency = 0.9
+    private const val MaxSplitCandidates = 2
+    private const val MaxDistantCorrections = 3
+
+    /** Fewer shared first letters than this say nothing about which word was meant. */
+    private const val MinSharedBeginning = 2
+
+    /** One of the user's own words at least this long, at the start of an unknown word, makes that word theirs. */
+    private const val MinOwnStemLength = 4
+    private const val DistantCorrectionMinSharedPrefix = 3
+
+    /** Longer input than this is not a word with a slip in it; the lookups that scan for one stay out of its way. */
+    private const val MaxTentativeLookupLength = 32
+
     /**
      * A dictionary word this rare or rarer is taken for a slip when a one-edit word is at least [SlipFixMinGap]
      * more common: "thos" (0.51) for "this" (0.93), "thd" (0.15) for "the". The bundled list carries thousands of
@@ -1245,21 +1317,33 @@ internal object LatinDictionarySuggester {
         contextFit: ((String) -> Double?)? = null,
         region: String = "",
         personalContinuations: List<String> = emptyList(),
+        pairFit: ((String, String) -> Double?)? = null,
     ): List<LatinSuggestion> {
         if (maxCandidateCount <= 0 || !dictionary.isLoaded) return emptyList()
         val normalizedWord = normalizeWord(rawWord) ?: return emptyList()
-        englishContractionCorrection(
-            rawWord = rawWord,
-            dictionary = dictionary,
-            languageCode = languageCode,
-        )?.let { return listOf(it) }
-        englishMisspellingCorrection(
-            rawWord = rawWord,
-            dictionary = dictionary,
-            languageCode = languageCode,
-            userOverlay = userOverlay,
-            region = region,
-        )?.let { return listOf(it) }
+        val english =
+            LatinDictionaryStore.normalizeLanguageCode(languageCode) == LatinDictionaryStore.DefaultLanguageCode
+        // A fix the keyboard is sure of: the typed word is a known error.
+        val sureFixes = listOfNotNull(
+            englishPhraseRepair(rawWord, languageCode),
+            englishContractionCorrection(
+                rawWord = rawWord,
+                dictionary = dictionary,
+                languageCode = languageCode,
+            ),
+            englishMisspellingCorrection(
+                rawWord = rawWord,
+                dictionary = dictionary,
+                languageCode = languageCode,
+                userOverlay = userOverlay,
+                region = region,
+            ),
+        )
+        val apostropheForms = if (english) {
+            apostropheForms(normalizedWord, rawWord, dictionary, userOverlay)
+        } else {
+            emptyList()
+        }
         // ROADMAP §7 Next-3.3a — single-letter proper-noun completion. When
         // the user types a single capital letter (e.g. "F"), surface the
         // most common dictionary words starting with that letter case-matched
@@ -1274,8 +1358,12 @@ internal object LatinDictionarySuggester {
             return singleLetterProperNounCompletions(normalizedWord, rawWord, dictionary, maxCandidateCount)
         }
         val personalCompletions = personalCompletions(normalizedWord, personalContinuations, maxCandidateCount)
-        if (normalizedWord.length < MinCompletionLength) {
-            return personalCompletions.map { it.withTypedCase(rawWord) }
+        if (sureFixes.isNotEmpty() || normalizedWord.length < MinCompletionLength) {
+            // Beside a sure fix, the words that extend the error or sit an edit from it are noise the ranker
+            // could put first. Its apostrophe siblings and the user's own words stay as the alternatives.
+            return (sureFixes + apostropheForms + personalCompletions.map { it.withTypedCase(rawWord) })
+                .distinctBy { it.text.lowercase() }
+                .take(maxCandidateCount)
         }
 
         val completionCandidates = completions(normalizedWord, dictionary, maxCandidateCount, userOverlay)
@@ -1287,6 +1375,14 @@ internal object LatinDictionarySuggester {
         // we skip running corrections against it.  Otherwise the ranker would
         // happily replace a user-typed proper noun with a SCOWL look-alike.
         val isKnownInOverlay = userOverlay.containsKey(normalizedWord)
+        val isUnknown = !dictionary.contains(normalizedWord) && !isKnownInOverlay
+        // A word that grows out of one of the user's own ("kothared" from "kotha") is theirs, not a slip: what
+        // the word list has near it is an offer, and their own words near it are offered beside it.
+        val extendsOwnWord = isUnknown && userOverlay.isNotEmpty() &&
+            (MinOwnStemLength until normalizedWord.length).any { end ->
+                val stem = normalizedWord.substring(0, end)
+                userOverlay.containsKey(stem) && !dictionary.contains(stem)
+            }
         val slipFixes = likelySlipFixes(normalizedWord, dictionary, userOverlay, contextFit)
         val correctionCandidates = if (slipFixes.isNotEmpty()) {
             // Every fix is far more common than the typed word, so each may be committed; the ranker picks
@@ -1298,10 +1394,7 @@ internal object LatinDictionarySuggester {
                     isEligibleForAutoCommit = true,
                 )
             }
-        } else if (!dictionary.contains(normalizedWord) &&
-            !isKnownInOverlay &&
-            normalizedWord.length >= MinCorrectionLength
-        ) {
+        } else if (isUnknown && normalizedWord.length >= MinCorrectionLength) {
             corrections(
                 word = normalizedWord,
                 dictionary = dictionary,
@@ -1318,7 +1411,14 @@ internal object LatinDictionarySuggester {
                 correctionFrequency = blendedFrequencyForCorrection(candidate.text, dictionary, userOverlay),
                 bestCompletionFrequency = bestCompletionFrequency,
             )
-            if (deferred) candidate.copy(isEligibleForAutoCommit = false) else candidate
+            when {
+                extendsOwnWord -> candidate.copy(
+                    confidence = minOf(candidate.confidence, TentativeMaxConfidence),
+                    isEligibleForAutoCommit = false,
+                )
+                deferred -> candidate.copy(isEligibleForAutoCommit = false)
+                else -> candidate
+            }
         }
         // ROADMAP §7 Next-3 — when any completion candidate is a word the
         // user has typed before (lives in the overlay), demote SCOWL
@@ -1350,24 +1450,254 @@ internal object LatinDictionarySuggester {
             emptyList()
         }
 
+        // What keeps the strip following a word no lookup above knows: the same letters with a space put back, and
+        // where even the edit-distance lookups are empty, the words that share most of its beginning.
+        val splits = if (isUnknown) {
+            splitCandidates(normalizedWord, dictionary, userOverlay, pairFit)
+        } else {
+            emptyList()
+        }
+        val distant = if (isUnknown && (correctionCandidates.isEmpty() || extendsOwnWord)) {
+            distantCorrections(normalizedWord, dictionary, userOverlay)
+        } else {
+            emptyList()
+        }
+        // The cut keeps room for each kind: eight completions must not push the alternatives out before the
+        // ranker sees them.
+        val tailSize = minOf(maxCandidateCount / 2, secondaryCorrections.size + splits.size + distant.size)
+        val leadingCompletions = completionCandidates.take((maxCandidateCount - tailSize).coerceAtLeast(1))
+
         val seen = mutableSetOf<String>()
         return buildList {
-            primaryCorrections.forEach { candidate ->
-                if (seen.add(candidate.text.lowercase())) add(candidate.withTypedCase(rawWord))
+            fun offer(candidates: List<LatinSuggestion>, cased: Boolean = false) = candidates.forEach { candidate ->
+                if (!seen.add(candidate.text.lowercase())) return@forEach
+                val shown = if (cased) candidate else candidate.withTypedCase(rawWord)
+                // The word list keeps "i'm" in lower case; it is never written that way.
+                add(if (english && shown.text.startsWith("i'")) shown.copy(text = "I" + shown.text.drop(1)) else shown)
             }
-            realWordCorrections.forEach { candidate ->
-                if (seen.add(candidate.text.lowercase())) add(candidate.withTypedCase(rawWord))
-            }
-            personalCompletions.forEach { candidate ->
-                if (seen.add(candidate.text.lowercase())) add(candidate.withTypedCase(rawWord))
-            }
-            completionCandidates.forEach { candidate ->
-                if (seen.add(candidate.text.lowercase())) add(candidate.withTypedCase(rawWord))
-            }
-            secondaryCorrections.forEach { candidate ->
-                if (seen.add(candidate.text.lowercase())) add(candidate.withTypedCase(rawWord))
-            }
+            offer(primaryCorrections)
+            offer(realWordCorrections)
+            // Apostrophe forms carry their own capitals ("I'm").
+            offer(apostropheForms, cased = true)
+            // At most a handful each, and ahead of the long lists so the cut can't drop them.
+            offer(splits)
+            offer(personalCompletions)
+            offer(leadingCompletions)
+            offer(distant)
+            offer(secondaryCorrections)
+            offer(completionCandidates)
         }.keepingEligible(maxCandidateCount)
+    }
+
+    private class OwnApostropheWords(val overlay: Map<String, Int>, val size: Int, val words: List<String>)
+
+    @Volatile
+    private var ownApostropheWords: OwnApostropheWords? = null
+
+    /**
+     * The user's own words that have an apostrophe. Found once per state of [userOverlay] and kept: walking
+     * thousands of words on every key press would cost more than everything else the lookup does.
+     */
+    private fun ownApostropheWords(userOverlay: Map<String, Int>): List<String> {
+        if (userOverlay.isEmpty()) return emptyList()
+        val kept = ownApostropheWords
+        if (kept != null && kept.overlay === userOverlay && kept.size == userOverlay.size) return kept.words
+        // shortcut: a word swapped for another at the same size is missed until the size changes; key this by a
+        // change counter if the overlay ever gets one.
+        val words = userOverlay.keys.filter { '\'' in it }
+        ownApostropheWords = OwnApostropheWords(userOverlay, userOverlay.size, words)
+        return words
+    }
+
+    private fun englishPhraseRepair(rawWord: String, languageCode: String): LatinSuggestion? {
+        val repair = ImmediateAutocorrect.englishPhraseRepair(rawWord, languageCode) ?: return null
+        return LatinSuggestion(text = repair.text, confidence = 1.0, isEligibleForAutoCommit = true)
+    }
+
+    /**
+     * The words [word] spells without their apostrophe ("its" for "it's") or begins ("they" for "they're"), most
+     * common first. Every letter may stand for an apostrophe and that letter, the way SwiftKey's character map
+     * reads it, so the forms come from the word list and the user's own words, not from a table kept by hand.
+     *
+     * A form may be committed for letters that are no word themselves ("ive", "theyd", "todays"). For a real word
+     * ("its", "well", "were") the form is an offer only: nothing here can tell which of the two was meant.
+     */
+    private fun apostropheForms(
+        word: String,
+        rawWord: String,
+        dictionary: LatinDictionarySnapshot,
+        userOverlay: Map<String, Int>,
+    ): List<LatinSuggestion> {
+        if (word.length < 2 || '\'' in word) return emptyList()
+        val letters = rawWord.filter { it.isLetter() }
+        // ALL CAPS is an acronym or shouting: "ID" and "WELL" stay as typed.
+        if (letters.length > 1 && letters.all { it.isUpperCase() }) return emptyList()
+        val forms = LinkedHashSet<String>(dictionary.apostropheForms(word, MaxApostropheCompletionLetters))
+        for (key in ownApostropheWords(userOverlay)) {
+            if (key.replace("'", "").startsWith(word)) forms.add(key)
+        }
+        if (forms.isEmpty()) return emptyList()
+        fun frequencyOf(candidate: String) = blendedFrequencyForCorrection(candidate, dictionary, userOverlay)
+        val typedIsRealWord = dictionary.contains(word) && word !in dictionary.unvettedWords
+        return forms.asSequence()
+            .mapNotNull { form ->
+                // The typed letters must reach the apostrophe: "they" begins "they're", "the" doesn't begin "they'd".
+                if (form.substringBefore('\'').length > word.length) return@mapNotNull null
+                val bare = form.replace("'", "")
+                val extraLetters = bare.length - word.length
+                if (extraLetters !in 0..MaxApostropheCompletionLetters) return@mapNotNull null
+                val frequency = frequencyOf(form)
+                val floor = if (extraLetters == 0) ApostropheFormMinFrequency else ApostropheCompletionMinFrequency
+                if (frequency < floor) return@mapNotNull null
+                // Measured against the word list alone: every "its" the user types would otherwise count
+                // against "it's" until the offer was gone.
+                if (form.endsWith("'s") && frequency < dictionary.frequencyFor(bare) - PossessiveMaxGapBelowPlural) {
+                    return@mapNotNull null
+                }
+                // "i'm" is written "I'm"; the list keeps every word in lower case.
+                val canonical = if (form.startsWith("i'")) form.replaceFirstChar { it.uppercase() } else form
+                val commits = extraLetters == 0 && !typedIsRealWord && frequency >= AutoCommitMinFrequency
+                val suggestion = LatinSuggestion(
+                    text = applyTypedCase(canonical, rawWord),
+                    confidence = when {
+                        commits -> 0.97
+                        extraLetters == 0 -> correctionConfidence(frequency, distance = 1)
+                        else -> (0.25 + frequency * 0.6).coerceIn(0.0, 1.0)
+                    },
+                    isEligibleForAutoCommit = commits,
+                )
+                Triple(suggestion, extraLetters, frequency)
+            }
+            .sortedWith(
+                compareBy<Triple<LatinSuggestion, Int, Double>> { (_, extraLetters, _) -> extraLetters }
+                    .thenByDescending { (_, _, frequency) -> frequency }
+                    .thenBy { (suggestion, _, _) -> suggestion.text },
+            )
+            .map { (suggestion, _, _) -> suggestion }
+            .take(MaxApostropheForms)
+            .toList()
+    }
+
+    /**
+     * [word] as two words with the space left out ("helloworld"), best first. The second word may be unfinished:
+     * "hellowo" gives "hello would". [pairFit] tells how well a second word follows a first one, and orders the
+     * splits where it can. Offers only (see [TentativeMaxConfidence]).
+     */
+    private fun splitCandidates(
+        word: String,
+        dictionary: LatinDictionarySnapshot,
+        userOverlay: Map<String, Int>,
+        pairFit: ((String, String) -> Double?)?,
+    ): List<LatinSuggestion> {
+        if (word.length !in MinSplitWordLength..MaxTentativeLookupLength || '\'' in word) return emptyList()
+        // A part counts when it is a common word: the user's own, or one the word list vouches for ("wo" isn't).
+        fun frequencyOf(part: String): Double = when {
+            userOverlay.containsKey(part) -> blendedFrequencyForCorrection(part, dictionary, userOverlay)
+            part in dictionary.unvettedWords -> 0.0
+            else -> dictionary.frequencyFor(part)
+        }
+        // Two letters are a word in most word lists ("wo", "lo"); only the everyday ones split a word.
+        fun minPartFrequency(part: String) = if (part.length <= 2) ShortSplitPartMinFrequency else SplitPartMinFrequency
+        val splits = ArrayList<Triple<String, Boolean, Double>>()
+        for (cut in 1..word.length - 2) {
+            val first = word.substring(0, cut)
+            if (first.length == 1 && first != "a" && first != "i") continue
+            val firstFrequency = frequencyOf(first)
+            if (firstFrequency < minPartFrequency(first)) continue
+            val rest = word.substring(cut)
+            val restFrequency = frequencyOf(rest)
+            // The pronoun is the one word the list can't keep in its own case.
+            val shownFirst = if (first == "i") "I" else first
+            if (restFrequency >= minPartFrequency(rest)) {
+                val fit = pairFit?.invoke(first, rest) ?: 0.0
+                val shownRest = if (rest == "i") "I" else rest
+                splits.add(Triple("$shownFirst $shownRest", true, firstFrequency * restFrequency * (1.0 + fit)))
+            }
+            // The likeliest word the rest begins. One pass over that prefix's range: no sort, no copy.
+            val sortedWords = dictionary.sortedWords
+            var index = lowerBound(sortedWords, rest)
+            var best: String? = null
+            var bestFrequency = ApostropheCompletionMinFrequency
+            while (index < sortedWords.size && sortedWords[index].startsWith(rest)) {
+                val candidate = sortedWords[index++]
+                if (candidate.length == rest.length || '\'' in candidate) continue
+                val frequency = frequencyOf(candidate)
+                if (frequency > bestFrequency) {
+                    best = candidate
+                    bestFrequency = frequency
+                }
+            }
+            if (best != null) {
+                val fit = pairFit?.invoke(first, best) ?: 0.0
+                splits.add(Triple("$shownFirst $best", false, firstFrequency * bestFrequency * (1.0 + fit)))
+            }
+        }
+        return splits.asSequence()
+            .sortedWith(
+                compareByDescending<Triple<String, Boolean, Double>> { (_, complete, _) -> complete }
+                    .thenByDescending { (_, _, score) -> score }
+                    .thenBy { (text, _, _) -> text },
+            )
+            .take(MaxSplitCandidates)
+            .mapIndexed { index, (text, _, score) ->
+                LatinSuggestion(
+                    text = text,
+                    confidence = (0.25 + 0.1 * score.coerceIn(0.0, 2.0) - 0.02 * index)
+                        .coerceIn(0.05, TentativeMaxConfidence),
+                    isEligibleForAutoCommit = false,
+                )
+            }
+            .toList()
+    }
+
+    /**
+     * Where the one- and two-edit lookups find nothing ("kothared", a long word with two slips), the known words
+     * that share the most of [word]'s beginning, nearest first. Offers only (see [TentativeMaxConfidence]): they
+     * keep the strip on the word instead of leaving it empty.
+     */
+    private fun distantCorrections(
+        word: String,
+        dictionary: LatinDictionarySnapshot,
+        userOverlay: Map<String, Int>,
+    ): List<LatinSuggestion> {
+        if (word.length !in DistantCorrectionMinSharedPrefix + 1..MaxTentativeLookupLength) return emptyList()
+        val maxDistance = (word.length / 4).coerceIn(2, 3)
+        val shortestPrefix = maxOf(DistantCorrectionMinSharedPrefix, word.length / 2)
+        // The user's words are scanned once, for the shortest beginning any round below asks for.
+        val ownWords = word.substring(0, shortestPrefix).let { prefix -> userOverlay.keys.filter { it.startsWith(prefix) } }
+        val found = LinkedHashMap<String, Int>()
+        for (prefixLength in word.length - 1 downTo shortestPrefix) {
+            val prefix = word.substring(0, prefixLength)
+            val candidates = wordsWithPrefix(prefix, dictionary.sortedWords).asSequence() +
+                ownWords.asSequence().filter { it.startsWith(prefix) }
+            for (candidate in candidates) {
+                if (candidate == word || candidate in found || abs(candidate.length - word.length) > maxDistance) continue
+                val distance = boundedDamerauLevenshteinDistance(word, candidate, maxDistance) ?: continue
+                found[candidate] = distance
+            }
+            // A longer shared beginning is the better evidence, so shorter ones are only tried while few are found.
+            if (found.size >= MaxDistantCorrections) break
+        }
+        if (found.isEmpty()) {
+            return longestBeginningWords(word, dictionary, userOverlay).mapIndexed { index, candidate ->
+                LatinSuggestion(text = candidate, confidence = 0.2 - 0.02 * index, isEligibleForAutoCommit = false)
+            }
+        }
+        return found.entries
+            .sortedWith(
+                compareBy<Map.Entry<String, Int>> { it.value }
+                    .thenByDescending { blendedFrequencyForCorrection(it.key, dictionary, userOverlay) }
+                    .thenBy { it.key },
+            )
+            .take(MaxDistantCorrections)
+            .mapIndexed { index, (candidate, _) ->
+                val frequency = blendedFrequencyForCorrection(candidate, dictionary, userOverlay)
+                LatinSuggestion(
+                    text = candidate,
+                    confidence = (0.25 + 0.2 * frequency - 0.02 * index).coerceIn(0.05, TentativeMaxConfidence),
+                    isEligibleForAutoCommit = false,
+                )
+            }
     }
 
     /**
@@ -1375,6 +1705,52 @@ internal object LatinDictionarySuggester {
      * the last ones that aren't, so eight completions of a prefix can't push the corrections out before the ranker
      * sees them. Order is kept otherwise.
      */
+    /**
+     * With nothing near [word] at all, the commonest words that begin the way it does for the longest stretch, so
+     * the strip stays on what the first letters said while the rest runs off.
+     */
+    private fun longestBeginningWords(
+        word: String,
+        dictionary: LatinDictionarySnapshot,
+        userOverlay: Map<String, Int>,
+    ): List<String> {
+        var ownShared = 0
+        val own = ArrayList<String>()
+        for (key in userOverlay.keys) {
+            if (key.isEmpty() || key[0] != word[0] || key == word) continue
+            var shared = 1
+            while (shared < key.length && shared < word.length && key[shared] == word[shared]) shared++
+            if (shared > ownShared) {
+                ownShared = shared
+                own.clear()
+            }
+            if (shared == ownShared) own.add(key)
+        }
+        val sortedWords = dictionary.sortedWords
+        val pool = ArrayList<String>()
+        for (shared in word.length - 1 downTo maxOf(ownShared, MinSharedBeginning)) {
+            val prefix = word.substring(0, shared)
+            var index = lowerBound(sortedWords, prefix)
+            while (index < sortedWords.size && sortedWords[index].startsWith(prefix)) {
+                val candidate = sortedWords[index++]
+                if (candidate !in dictionary.unvettedWords) pool.add(candidate)
+            }
+            if (pool.isNotEmpty()) {
+                if (shared > ownShared) own.clear()
+                break
+            }
+        }
+        if (ownShared >= MinSharedBeginning) pool.addAll(own)
+        return pool.asSequence()
+            .filter { '\'' !in it }
+            .distinct()
+            .map { it to blendedFrequencyForCorrection(it, dictionary, userOverlay) }
+            .sortedWith(compareByDescending<Pair<String, Double>> { it.second }.thenBy { it.first })
+            .take(MaxDistantCorrections)
+            .map { it.first }
+            .toList()
+    }
+
     private fun List<LatinSuggestion>.keepingEligible(maxCandidateCount: Int): List<LatinSuggestion> {
         if (size <= maxCandidateCount) return this
         val head = take(maxCandidateCount)
@@ -1755,14 +2131,15 @@ internal object LatinDictionarySuggester {
         return merged
             .asSequence()
             .filter { it.length > prefix.length }
+            // Each word's frequency is looked up once, not on every comparison of a sort over thousands.
+            .map { it to blendedFrequencyFor(it, dictionary, userOverlay) }
             .sortedWith(
-                compareByDescending<String> { blendedFrequencyFor(it, dictionary, userOverlay) }
-                    .thenBy { it.length }
-                    .thenBy { it }
+                compareByDescending<Pair<String, Double>> { it.second }
+                    .thenBy { it.first.length }
+                    .thenBy { it.first }
             )
             .take(maxCandidateCount)
-            .map { word ->
-                val blended = blendedFrequencyFor(word, dictionary, userOverlay)
+            .map { (word, blended) ->
                 LatinSuggestion(
                     text = word,
                     confidence = (0.2 + blended * 0.6).coerceIn(0.0, 1.0),

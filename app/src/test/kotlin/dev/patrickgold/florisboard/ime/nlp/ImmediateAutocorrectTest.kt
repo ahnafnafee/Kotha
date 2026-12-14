@@ -218,9 +218,7 @@ class ImmediateAutocorrectTest : FunSpec({
     }
 
     test("first-person I forms always retain the capital I") {
-        // Lowercase "im" still produces "I'm" because the canonical text carries the
-        // capital I — but "im" is DICTIONARY_GATED, so the immediate path returns null.
-        // The internal englishContraction function (dict-aware path) confirms the mapping.
+        // Lowercase "im" still produces "I'm" because the canonical text carries the capital I.
         ImmediateAutocorrect.englishContraction("im", "en-US")?.text shouldBe "I'm"
         ImmediateAutocorrect.englishContraction("Im", "en-US")?.text shouldBe "I'm"
     }
@@ -249,12 +247,18 @@ class ImmediateAutocorrectTest : FunSpec({
     // ----------------------------------------------------------------------------------
 
     test("dictionary-gated contractions do NOT immediately auto-commit") {
-        listOf("im", "id", "ill", "ive", "well", "hell", "shell",
-               "hes", "shes", "hed", "shed", "wed", "lets",
-               "wont", "cant", "its",
-               "Im", "Id", "Ill", "Ive", "Well", "Hell").forEach { typed ->
+        listOf("id", "ill", "ive", "well", "hell", "shell",
+               "hed", "shed", "wed", "lets", "its",
+               "Id", "Ill", "Ive", "Well", "Hell").forEach { typed ->
             ImmediateAutocorrect.englishContractionCandidate(typed, "en-US") shouldBe null
         }
+    }
+
+    test("words that are next to never meant as typed commit their contraction") {
+        listOf("im" to "I'm", "Im" to "I'm", "cant" to "can't", "wont" to "won't", "hes" to "he's", "shes" to "she's")
+            .forEach { (typed, form) ->
+                ImmediateAutocorrect.englishContractionCandidate(typed, "en-US")?.text shouldBe form
+            }
     }
 
     test("dictionary-gated contractions are still discoverable via englishContraction") {

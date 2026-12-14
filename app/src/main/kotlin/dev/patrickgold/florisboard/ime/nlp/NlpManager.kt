@@ -476,14 +476,31 @@ class NlpManager(
                 currentWord = currentWord,
                 maxCandidateCount = 8,
                 typedWordKnown = typedWordKnown && !typedWordLooksLikeSlip,
+                // The same two settings getSpacebarCandidate reads: with both off space inserts the typed word.
+                autoCommitThreshold = if (
+                    prefs.correction.autoCorrect.get() || prefs.correction.quickPredictionInsert.get()
+                ) {
+                    AutoCorrectConfidencePolicy.thresholdFor(prefs.correction.autoCorrectConfidenceThreshold.get())
+                } else {
+                    null
+                },
                 touchEvidence = touchDecoderEvidence.evidenceFor(currentWord),
                 candidateSignals = candidateSignals,
             )
-            val wordSuggestions = SwiftKeyCandidateRanker.rank(
+            val rankedSuggestions = SwiftKeyCandidateRanker.rank(
                 context = decoderContext,
                 preferred = userDictionarySuggestions,
                 fallback = suggestions,
             )
+            val wordSuggestions = if (suggestionsEnabled && prefs.suggestion.nextWordPrediction.get()) {
+                // What the user types after the word leads; the bundled model answers where they have typed nothing.
+                PhraseExtension.apply(rankedSuggestions, currentWord) { word ->
+                    val own = if (allowPersonal) {
+                        PersonalBigramStore.get(appContext).predict(word, subtype.primaryLocale, 1).firstOrNull()
+                    } else null
+                    own ?: ContextModelStore.modelFor(appContext, subtype.primaryLocale.language)?.likeliestAfter(word)
+                }
+            } else rankedSuggestions
             val displayed = if (allowPersonal && suggestionProvider is LatinLanguageProvider) {
                 val locale = subtype.primaryLocale
                 dictionaryManager.hydrateOverlay(locale)

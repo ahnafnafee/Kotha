@@ -130,6 +130,16 @@ class ContextModelTest : FunSpec({
         }
     }
 
+    test("the likeliest next word is the best stored pair, when it is likely enough") {
+        model.likeliestAfter("bake", minScore = 0.01) shouldBe "cake"
+        model.likeliestAfter("bake", minScore = 0.05) shouldBe null
+        model.likeliestAfter("cake") shouldBe null
+        model.likeliestAfter("qzxv") shouldBe null
+        val english = bundledEnglishModel()
+        english.likeliestAfter("don't") shouldNotBe null
+        english.likeliestAfter("thank") shouldBe "you"
+    }
+
     test("the bundled English model prefers the word that fits") {
         val english = bundledEnglishModel()
         english.vocabularySize shouldBe 50_000

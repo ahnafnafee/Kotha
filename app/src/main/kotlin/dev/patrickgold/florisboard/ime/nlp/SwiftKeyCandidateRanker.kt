@@ -22,6 +22,12 @@ internal data class SwiftKeyDecoderContext(
     val currentWord: String,
     val maxCandidateCount: Int,
     val typedWordKnown: Boolean = false,
+
+    /**
+     * The confidence space needs before it commits a candidate; decides which word gets the middle slot. Null
+     * when space commits nothing, so the typed word always holds the middle.
+     */
+    val autoCommitThreshold: Double? = AutoCorrectConfidencePolicy.LEGACY_THRESHOLD,
     val touchEvidence: TouchDecoderEvidence? = null,
     val candidateSignals: Map<String, SwiftKeyCandidateSignals> = emptyMap(),
 )
@@ -123,6 +129,12 @@ internal enum class SwiftKeyCandidateRole(val priority: Double) {
     TypedLiteral(5.0),
     SpatialCorrection(4.5),
     AutoCorrection(4.0),
+
+    /**
+     * The typed letters with an apostrophe or a space put back: "we'll" for "well", "hello world" for "helloworld".
+     * Nearer to what was typed than any word that adds letters to it.
+     */
+    ExactVariant(4.0),
     Completion(3.0),
     Other(1.0),
 }
@@ -169,21 +181,39 @@ internal object SwiftKeyCandidateRanker {
             isEligibleForUserRemoval = false,
         )
 
+        val alternatives = rankedSuggestions.filter { candidate ->
+            val key = candidate.text.toString().normalizedCandidateKey()
+            key.isNotBlank() && key != typedWordKey
+        }
+        val leadingCandidate = alternatives.firstOrNull()
+        // The middle slot is what space commits (see selectSpacebarCandidate): the best alternative when it's
+        // confident enough, else the first sure fix. A known word gives way only to a sure fix that is its own
+        // letters with an apostrophe or a space put back ("its" to "it's", "alot" to "a lot"). With no such
+        // candidate the typed word holds the middle and the best alternative is the offer on its left.
+        fun spaceCommits(candidate: SuggestionCandidate) = context.autoCommitThreshold
+            ?.let { AutoCorrectConfidencePolicy.allows(candidate.confidence, it) } == true
+        val committed = if (context.typedWordKnown) {
+            alternatives.firstOrNull { candidate ->
+                candidate.isEligibleForAutoCommit && spaceCommits(candidate) &&
+                    candidate.text.toString().normalizedCandidateKey().lettersOnly() == typedWordKey.lettersOnly()
+            }
+        } else {
+            leadingCandidate?.takeIf(::spaceCommits)
+                ?: alternatives.firstOrNull { it.isEligibleForAutoCommit && spaceCommits(it) }
+        }
+
         val seen = mutableSetOf<String>()
         return buildList {
-            if (canShowTypedLiteral && context.typedWordKnown) {
-                if (context.maxCandidateCount >= 2) {
-                    rankedSuggestions.firstOrNull { candidate ->
-                        val key = candidate.text.toString().normalizedCandidateKey()
-                        key.isNotBlank() && key != typedWordKey
-                    }?.let { leadingCandidate ->
-                        add(leadingCandidate)
-                        seen.add(leadingCandidate.text.toString().normalizedCandidateKey())
-                    }
-                }
+            if (canShowTypedLiteral && committed != null) {
                 add(typedLiteral)
                 seen.add(typedWordKey)
+                add(committed)
+                seen.add(committed.text.toString().normalizedCandidateKey())
             } else if (canShowTypedLiteral) {
+                if (context.maxCandidateCount >= 2 && leadingCandidate != null) {
+                    add(leadingCandidate)
+                    seen.add(leadingCandidate.text.toString().normalizedCandidateKey())
+                }
                 add(typedLiteral)
                 seen.add(typedWordKey)
             }
@@ -528,7 +558,10 @@ internal object SwiftKeyCandidateRanker {
             typedWordKey.isNotBlank() && key == typedWordKey -> SwiftKeyCandidateRole.TypedLiteral
             touchScore >= tuning.spatialCorrectionScoreThreshold -> SwiftKeyCandidateRole.SpatialCorrection
             isEligibleForAutoCommit -> SwiftKeyCandidateRole.AutoCorrection
-            typedWordKey.isNotBlank() && key.startsWith(typedWordKey) -> SwiftKeyCandidateRole.Completion
+            typedWordKey.isNotBlank() && key.lettersOnly() == typedWordKey.lettersOnly() ->
+                SwiftKeyCandidateRole.ExactVariant
+            typedWordKey.isNotBlank() && key.lettersOnly().startsWith(typedWordKey.lettersOnly()) ->
+                SwiftKeyCandidateRole.Completion
             else -> SwiftKeyCandidateRole.Other
         }
     }
@@ -582,6 +615,8 @@ internal object SwiftKeyCandidateRanker {
     }
 
     private fun String.normalizedCandidateKey(): String = trim().lowercase()
+
+    private fun String.lettersOnly(): String = filter { it != '\'' && it != ' ' }
 
     private fun String.isWordLike(): Boolean {
         if (isBlank() || none { it.isLetter() }) {

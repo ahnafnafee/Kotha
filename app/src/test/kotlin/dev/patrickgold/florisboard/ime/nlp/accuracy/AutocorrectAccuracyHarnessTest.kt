@@ -237,27 +237,33 @@ private val TapNoiseLevels = listOf(
  * changed to another word, 490 to 552 in the top three. Still no correctly typed word changed. Promoting every
  * eligible correction ahead of the completions, not only the leading one, gave 5 more sloppy fixes but put
  * "their" ahead of "there" while "ther" was being typed.
+ *
+ * Re-pinned for apostrophe forms read from the word list, missing-space splits and the tentative offers an
+ * unknown word gets. careful: 60 to 61 fixed, 9 to 8 changed to another word, 79 to 80 in the top three. sloppy:
+ * 434 to 435 fixed, 245 to 243 left, 161 to 162 changed to another word, 552 to 562 in the top three. Still no
+ * correctly typed word changed. The strip offers a swap for 45 and 39 of the correctly typed words, up from 29
+ * and 24: the new ones are apostrophe forms beside a real word ("it's" beside "its"), which space never commits.
  */
 private val Baseline = mapOf(
     "careful" to AccuracyCounts(
         slipped = 101,
-        fixed = 60,
+        fixed = 61,
         leftAlone = 32,
-        changedToOther = 9,
-        stripHits = 79,
+        changedToOther = 8,
+        stripHits = 80,
         clean = 2392,
         wronglyChanged = 0,
-        cleanOfferedSwap = 29,
+        cleanOfferedSwap = 45,
     ),
     "sloppy" to AccuracyCounts(
         slipped = 840,
-        fixed = 434,
-        leftAlone = 245,
-        changedToOther = 161,
-        stripHits = 552,
+        fixed = 435,
+        leftAlone = 243,
+        changedToOther = 162,
+        stripHits = 562,
         clean = 1653,
         wronglyChanged = 0,
-        cleanOfferedSwap = 24,
+        cleanOfferedSwap = 39,
     ),
 )
 

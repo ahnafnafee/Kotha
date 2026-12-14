@@ -191,7 +191,7 @@ internal object ImmediateAutocorrect {
     private val EnglishContractions: Map<String, ImmediateAutocorrectCorrection> = buildMap {
         // ---- First-person "I" forms ---------------------------------------------------
         put("i", safe("i", "I"))
-        put("im", gated("i'm", "I'm"))
+        put("im", safe("i'm", "I'm"))
         put("i'm", gated("i'm", "I'm"))
         put("ill", gated("i'll", "I'll"))
         put("i'll", gated("i'll", "I'll"))
@@ -242,11 +242,11 @@ internal object ImmediateAutocorrect {
         put("shan't", safe("shan't", "shan't"))
         put("aint", safe("ain't", "ain't"))
         put("ain't", safe("ain't", "ain't"))
-        // DICTIONARY_GATED — collide with real English words
-        put("wont", gated("won't", "won't"))           // "wont" is an archaic noun ("his wont")
-        put("won't", gated("won't", "won't"))
-        put("cant", gated("can't", "can't"))           // "cant" is a real noun (architectural / jargon)
-        put("can't", gated("can't", "can't"))
+        // "wont" (a habit) and "cant" (jargon) are words, but next to never the one meant.
+        put("wont", safe("won't", "won't"))
+        put("won't", safe("won't", "won't"))
+        put("cant", safe("can't", "can't"))
+        put("can't", safe("can't", "can't"))
 
         // ---- "would have / could have / should have / etc." -'ve forms (all SAFE) -----
         put("wouldve", safe("would've", "would've"))
@@ -296,10 +296,10 @@ internal object ImmediateAutocorrect {
         put("he'll", gated("he'll", "he'll"))
         put("shell", gated("she'll", "she'll"))
         put("she'll", gated("she'll", "she'll"))
-        put("hes", gated("he's", "he's"))
-        put("he's", gated("he's", "he's"))
-        put("shes", gated("she's", "she's"))
-        put("she's", gated("she's", "she's"))
+        put("hes", safe("he's", "he's"))
+        put("he's", safe("he's", "he's"))
+        put("shes", safe("she's", "she's"))
+        put("she's", safe("she's", "she's"))
         put("hed", gated("he'd", "he'd"))
         put("he'd", gated("he'd", "he'd"))
         put("shed", gated("she'd", "she'd"))
