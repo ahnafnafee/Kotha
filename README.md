@@ -9,7 +9,6 @@ A private, offline Android keyboard with phonetic Bangla, mixed-language predict
 
 [![Download APK][download-badge]][download-link]
 [![Android 8.0+][android-badge]](#install)
-[![Support on Ko-fi][kofi-badge]][kofi-link]
 
 [Install](#install) · [Features](#features) · [Screenshots](#screenshots) · [Privacy](#privacy) · [Build from source](#build-from-source) · [Credits](#credits) · [User guide](docs/user-guide.md)
 
@@ -85,13 +84,6 @@ Requires JDK 21 and the Android SDK (compile SDK 37).
 
 Kotha is built on [FlorisBoard](https://github.com/florisboard/florisboard) by Patrick Goldinger and its contributors, which provides the keyboard engine, layouts and theming, and on [SwiftFloris](https://github.com/SysAdminDoc/SwiftFloris) by SysAdminDoc, which added the offline prediction stack and SwiftKey migration. All three projects are licensed under [Apache-2.0](./LICENSE); see [NOTICE](./NOTICE).
 
-<a id="support"></a>
-
-## Support Kotha
-
-[![Support on Ko-fi][kofi-badge]][kofi-link]
-[![Sponsor on GitHub][sponsor-badge]][sponsor-link]
-
 [Star on GitHub][stars-link] · [Back to top](#readme-top)
 
 <!-- LINK GROUP -->
@@ -99,10 +91,6 @@ Kotha is built on [FlorisBoard](https://github.com/florisboard/florisboard) by P
 [download-badge]: https://img.shields.io/badge/Download_APK-006A4E?logo=android&logoColor=white&style=for-the-badge
 [download-link]: https://github.com/ahnafnafee/Kotha/releases/latest
 [android-badge]: https://img.shields.io/badge/Android_8.0+-27221F?logo=android&logoColor=white&style=for-the-badge
-[kofi-badge]: https://img.shields.io/badge/Ko--fi-F42A41?logo=ko-fi&logoColor=white&style=for-the-badge
-[kofi-link]: https://ko-fi.com/ahnafnafee
-[sponsor-badge]: https://img.shields.io/badge/GitHub_Sponsors-27221F?logo=githubsponsors&logoColor=white&style=for-the-badge
-[sponsor-link]: https://github.com/sponsors/ahnafnafee
 [license-shield]: https://img.shields.io/badge/license-Apache--2.0-006A4E?style=flat-square
 [network-shield]: https://img.shields.io/badge/network-none-006A4E?style=flat-square
 [stars-shield]: https://img.shields.io/github/stars/ahnafnafee/Kotha?style=flat-square
